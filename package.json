@@ -1,0 +1,14 @@
+{
+  "name": "brink-plugins",
+  "private": true,
+  "description": "Brink's community plugins, and the tools for checking and trying them.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "validate": "node tools/validate.mjs --examples",
+    "serve": "node tools/serve.mjs"
+  }
+}

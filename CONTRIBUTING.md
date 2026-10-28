@@ -1,0 +1,46 @@
+# Contributing
+
+**Outside pull requests aren't taken yet.** For now every plugin in this repository is
+Cynaptic's own, until reporting and review have run for a while. When the repository opens up,
+these are the rules a plugin is reviewed against; they apply to Cynaptic's plugins already.
+
+## Review rules
+
+Every plugin, and every update to one, is read in full before it's published.
+
+1. **No code from outside the package.** Every script, module, stylesheet and font is a file in
+   the package. Nothing loads code from the web, a CDN or a package registry, at install or at
+   run time. Code taken from elsewhere is copied in whole, with its license and where it came
+   from noted at the top of the file.
+2. **4+ content only.** Nothing that would rate Brink above 4+ in the App Store: no violence,
+   mature or suggestive themes, profanity or gambling. A plugin that shows what the user adds
+   (feeds, bookmarks) shows it as text and links, and opens pages in the browser.
+3. **`network` declared when used.** A plugin that calls `brink.fetch` has `"network": true` in
+   its manifest, and one that doesn't has `false`.
+4. **No tracking.** No analytics, telemetry, advertising, fingerprinting or crash reporting; no
+   request that tells anyone how the plugin is used. A plugin's requests go to the sites the
+   user reads, and nowhere else.
+5. **Data stays in `brink.storage`.** A plugin keeps its data with Brink, in `brink.storage`,
+   and nowhere else: not on a server, not in a sync of its own, not in `localStorage`,
+   `IndexedDB` or cookies (which Brink doesn't keep anyway).
+6. **Plain, readable source.** Nothing minified, bundled, obfuscated or generated: the source in
+   the package is the source that was written, readable by a reviewer. ES modules used as they
+   are, with no build step.
+
+Before review, a plugin passes `node tools/validate.mjs` with no errors (CI runs it), and its
+tests pass with `node --test`. The validator catches some of the rules above; review reads the
+code for the rest.
+
+## Laying out a plugin
+
+See [README.md](README.md) › "A plugin's layout" and [docs/api.md](docs/api.md). In short: a
+folder in `plugins/` named for the plugin's ID, with `manifest.json`, the page, its modules and
+assets, and a `test/` folder; at most 2 MB, in the file types listed in the API document.
+
+## Reporting a plugin
+
+If a plugin does something it shouldn't, or shows content that doesn't belong in it, report it:
+**Report Plugin…** in Brink (Settings › Plugins, or the plugin tab's menu) writes the email for
+you, or write to [brinkbar-support@cynaptic.tech](mailto:brinkbar-support@cynaptic.tech) with
+the plugin's name and version and what you saw. A plugin can be pulled: Brink then turns it off
+everywhere and says why.
