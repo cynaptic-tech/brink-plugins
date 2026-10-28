@@ -4,7 +4,7 @@
  *   {"look":"analog","hours":24,"seconds":true,"zone":"Asia/Tokyo"}
  *
  * - `look`: "digital" or "analog".
- * - `hours`: 12 or 24; null follows the Mac's preference, as `Intl` reports it.
+ * - `hours`: 12 or 24; null follows the Mac's preference, as Brink reports it (`brink.locale`).
  * - `seconds`: whether the time shows seconds (the analog look's second hand).
  * - `zone`: a time zone ID; null is the Mac's, following changes to it.
  *

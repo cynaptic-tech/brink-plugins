@@ -1,8 +1,8 @@
 /**
  * The harness page: shows a plugin in a frame the way Brink shows it in a tab, with controls for
- * what Brink does to a tab: its saved state, the theme, show, hide and focus, storage, closing.
- * The stand-in API in the frame (brink-stub.js) talks to this page with messages, as the real one
- * talks to Brink; tools/serve.mjs serves both, from one origin.
+ * what Brink does to a tab: its saved state, the theme and the clock, show, hide and focus,
+ * storage, closing. The stand-in API in the frame (brink-stub.js) talks to this page with
+ * messages, as the real one talks to Brink; tools/serve.mjs serves both, from one origin.
  */
 
 const $ = (id) => document.getElementById(id);
@@ -21,6 +21,8 @@ const settings = {
   colorScheme: matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
   accent: '#8b5cf6',
   fontSize: 14,
+  // brink.locale's clock: 'browser' (what the browser's locale uses), '12' or '24'.
+  clock: 'browser',
   ...readSettings(),
 };
 let visible = true;
@@ -31,7 +33,7 @@ const tab = { title: null, status: null, busy: null };
 
 // What the stub reads as it starts, before the plugin's scripts run.
 window.brinkHarness = Object.freeze({
-  boot: () => JSON.stringify({ visible, theme: settings }),
+  boot: () => JSON.stringify({ visible, theme: theme(), locale: locale() }),
 });
 
 // MARK: - Messages from the stub
@@ -133,7 +135,9 @@ $('restore').addEventListener('click', () => {
     addLog('That state is over 4 KB, more than Brink keeps.');
     return;
   }
-  sessionStorage.setItem(stateKey, value);
+  // Brink keeps "" as null, a new tab's state.
+  if (value === '') sessionStorage.removeItem(stateKey);
+  else sessionStorage.setItem(stateKey, value);
   reloadFrame();
   renderTab();
 });
@@ -198,13 +202,20 @@ function applySettings() {
   for (const radio of document.querySelectorAll('input[name="scheme"]')) radio.checked = radio.value === settings.colorScheme;
   $('accent').value = settings.accent;
   $('font-size').value = settings.fontSize;
+  for (const radio of document.querySelectorAll('input[name="clock"]')) radio.checked = radio.value === settings.clock;
+}
+
+/** The theme as Brink sends it: the settings without the clock. */
+function theme() {
+  const { colorScheme, accent, fontSize } = settings;
+  return { colorScheme, accent, fontSize };
 }
 
 function themeChanged() {
   localStorage.setItem(settingsKey, JSON.stringify(settings));
   applySettings();
   addLog(`→ theme (${settings.colorScheme}, accent ${settings.accent}, ${settings.fontSize}px)`);
-  send({ type: 'theme', theme: settings });
+  send({ type: 'theme', theme: theme() });
 }
 
 for (const radio of document.querySelectorAll('input[name="scheme"]')) {
@@ -223,6 +234,34 @@ $('font-size').addEventListener('change', () => {
   settings.fontSize = size;
   themeChanged();
 });
+
+// MARK: - The locale
+
+/** Whether the browser's locale uses a 12-hour clock, as `Intl` reports it (worked out as brink-stub.js does). */
+function browserTwelveHour() {
+  const { hourCycle, hour12 } = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions();
+  if (hourCycle) return hourCycle === 'h11' || hourCycle === 'h12';
+  return Boolean(hour12);
+}
+
+/** `brink.locale` as the clock setting makes it: the browser's locale, with its own clock or the one picked. */
+function locale() {
+  return {
+    identifier: new Intl.DateTimeFormat().resolvedOptions().locale,
+    hour12: settings.clock === 'browser' ? browserTwelveHour() : settings.clock === '12',
+  };
+}
+
+for (const radio of document.querySelectorAll('input[name="clock"]')) {
+  radio.addEventListener('change', () => {
+    settings.clock = radio.value;
+    localStorage.setItem(settingsKey, JSON.stringify(settings));
+    applySettings();
+    const value = locale();
+    addLog(`→ locale (${value.identifier}, ${value.hour12 ? '12' : '24'}-hour)`);
+    send({ type: 'locale', locale: value });
+  });
+}
 
 // MARK: - Storage
 

@@ -78,6 +78,18 @@
       </section>
 
       <section>
+        <h2>Locale</h2>
+        <div class="row" role="radiogroup" aria-label="Clock">
+          <span>Clock:</span>
+          <label><input type="radio" name="clock" value="browser"> Browser's</label>
+          <label><input type="radio" name="clock" value="12"> 12-hour</label>
+          <label><input type="radio" name="clock" value="24"> 24-hour</label>
+        </div>
+        <p class="muted small">Sets <code>brink.locale.hour12</code>, as the Mac's "24-hour time" switch does, with no
+          event. <code>brink.locale.identifier</code> is your browser's locale.</p>
+      </section>
+
+      <section>
         <h2>Events</h2>
         <div class="buttons">
           <button id="toggle-visible" type="button">Hide tab</button>

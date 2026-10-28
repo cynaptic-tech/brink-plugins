@@ -134,9 +134,12 @@ What it means for a plugin:
   save panel. That's how a plugin exports a file.
 - **Sound** plays without a click first, so a timer can ring.
 - **Keys:** Brink's menu shortcuts (⌘W, ⌘T, ⌃Tab and the rest) go to Brink; the page gets every
-  other key. Copy, paste and select all work in the page as usual.
+  other key. Copy, paste and select all work in the page as usual. Escape goes to the page too;
+  when the page doesn't use it (it doesn't call `preventDefault()`, and no `<dialog>` or popover
+  is open), Brink hides its panel, as it does in its other tabs.
 - **No macOS APIs and none of Brink's data.** Version 1 gives a plugin no access to the user's
-  notes, files or anything else in Brink, and nothing of macOS beyond what a web page has.
+  notes, files or anything else in Brink, and nothing of macOS beyond what a web page has and the
+  Mac's locale ([`brink.locale`](#brinklocale)).
 
 ## The theme
 
@@ -178,12 +181,13 @@ shades from these variables (`color-mix()`, as above) rather than picking colors
 
 Brink injects `window.brink` at document start, before any of the page's scripts run, so a
 script can use it right away. Every call returns a promise, except `brink.on` and the
-properties (`brink.plugin`, `brink.tab.state`, `brink.tab.visible`). A call that fails rejects
-with an [error](#errors) whose `code` says why.
+properties (`brink.plugin`, `brink.locale`, `brink.tab.state`, `brink.tab.visible`). A call that
+fails rejects with an [error](#errors) whose `code` says why.
 
 | Call | What it does |
 |---|---|
 | [`brink.plugin`](#brinkplugin) | `{ id, version }` of the running plugin |
+| [`brink.locale`](#brinklocale) | `{ identifier, hour12 }`: the Mac's locale, and whether it uses a 12-hour clock |
 | [`brink.tab.state`](#brinktab) | The tab's saved state: a string, or `null` for a new tab |
 | [`brink.tab.visible`](#brinktab) | Whether the tab is showing |
 | [`brink.tab.saveState(state)`](#brinktab) | Saves the tab's state with Brink's session (up to 4 KB) |
@@ -207,6 +211,31 @@ call's arguments.
 console.log(`${brink.plugin.id} ${brink.plugin.version}`);
 ```
 
+### `brink.locale`
+
+`{ identifier, hour12 }`: the Mac's locale and clock, as the user set them in System Settings ›
+General › Language & Region. It's a frozen object.
+
+- **`identifier`:** the Mac's language and region, as a BCP 47 tag like `"en-US"` or `"de-DE"`,
+  for `Intl`: `new Intl.DateTimeFormat(brink.locale.identifier, …)`.
+- **`hour12`:** `true` when the Mac shows times with a 12-hour clock, `false` for 24-hour. It
+  follows the "24-hour time" switch in System Settings, which `Intl` in a web page doesn't see:
+  on a Mac set to 24-hour, `Intl.DateTimeFormat().resolvedOptions()` can still say 12-hour. A
+  plugin that shows the time uses `brink.locale.hour12`, not what `Intl` says.
+
+Brink keeps it up to date: after the user changes these settings, the next read of
+`brink.locale` gives the new values. There's no event for it: read it when drawing, not once at
+the start. A clock reads it on every tick.
+
+```js
+const format = new Intl.DateTimeFormat(brink.locale.identifier, {
+  hour: 'numeric',
+  minute: '2-digit',
+  hour12: brink.locale.hour12,
+});
+console.log(format.format(new Date()));
+```
+
 ### `brink.tab`
 
 A tab's **state** is a short string the plugin decides on, saved with Brink's session: a clock's
@@ -217,9 +246,10 @@ updated, the tab's page loads again with it.
   for a new tab.
 - **`brink.tab.visible`:** `true` while the tab can be seen (Brink's panel is shown and the tab is
   selected in its pane), `false` otherwise. The `show` and `hide` events say when it changes.
-- **`brink.tab.saveState(state)`:** saves a string of up to 4 KB (4,096 bytes as UTF-8), or
-  `null` for nothing to save. Save when the state changes; there's no need to save on the way
-  out.
+- **`brink.tab.saveState(state)`:** saves a string of up to 4 KB (4,096 bytes as UTF-8). `null`
+  or `""` means there's nothing to save; `""` is kept as `null`, so `brink.tab.state` is `null`
+  afterwards, and after a relaunch. Save when the state changes; there's no need to save on the
+  way out.
 - **`brink.tab.setTitle(title)`:** the tab's title. `null` or `""` goes back to the plugin's name.
 - **`brink.tab.setStatus(text)`:** the tab's status line. `null` or `""` clears it.
 - **`brink.tab.setBusy(text)`:** while the tab is busy, closing it (or **Close Others**, or

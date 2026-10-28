@@ -18,11 +18,24 @@ export function systemZone() {
   return new Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-/** Whether `locale` (the Mac's, when left out) shows the time with a 12-hour clock, as `Intl` reports it. */
+/**
+ * Whether `locale` (the Mac's, when left out) shows the time with a 12-hour clock, as `Intl`
+ * reports it. `Intl` doesn't see the Mac's "24-hour time" switch; `macPrefersTwelveHour` does.
+ */
 export function prefersTwelveHour(locale) {
   const { hourCycle, hour12 } = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions();
   if (hourCycle) return hourCycle === 'h11' || hourCycle === 'h12';
   return Boolean(hour12);
+}
+
+/**
+ * Whether the Mac shows the time with a 12-hour clock, given `brink.locale`: its `hour12`, which
+ * follows System Settings' "24-hour time" switch, or what `Intl` reports in an older Brink,
+ * without `brink.locale`.
+ */
+export function macPrefersTwelveHour(locale) {
+  if (locale && typeof locale.hour12 === 'boolean') return locale.hour12;
+  return prefersTwelveHour();
 }
 
 // MARK: - The time in a zone

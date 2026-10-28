@@ -4,7 +4,7 @@
  * face.js, and the settings panel in panel.js; this module draws the clock and keeps it ticking.
  */
 import {
-  machineTime, nextTickDelay, prefersTwelveHour, relationText, systemZone, timeParts, widestTimeParts, zoneTime,
+  machineTime, macPrefersTwelveHour, nextTickDelay, relationText, systemZone, timeParts, widestTimeParts, zoneTime,
 } from './clock.js';
 import { dialNumerals, dialTicks, fitFontSize, handAngles } from './face.js';
 import { setUpPanel } from './panel.js';
@@ -17,9 +17,9 @@ const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 
 let settings = parseState(brink.tab.state);
-// The Mac's zone and 12- or 24-hour preference, checked again on every tick and on `show`.
+// The Mac's zone and 12- or 24-hour preference (`brink.locale`), checked again on every tick and on `show`.
 let macZone = systemZone();
-let macTwelveHour = prefersTwelveHour();
+let macTwelveHour = macPrefersTwelveHour(brink.locale);
 
 const zone = () => settings.zone ?? macZone;
 const twelveHour = () => usesTwelveHour(settings, macTwelveHour);
@@ -58,7 +58,7 @@ function updateTab() {
 /** Whether the Mac's zone or clock preference changed since last asked; if so, the tab follows. */
 function checkMac() {
   const nowZone = systemZone();
-  const nowTwelveHour = prefersTwelveHour();
+  const nowTwelveHour = macPrefersTwelveHour(brink.locale);
   if (nowZone === macZone && nowTwelveHour === macTwelveHour) return;
   macZone = nowZone;
   macTwelveHour = nowTwelveHour;

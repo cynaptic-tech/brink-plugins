@@ -10,6 +10,8 @@
  *   state survives relaunching Brink;
  * - `brink.fetch` goes through the harness server, which applies Brink's rules;
  * - the theme's CSS variables are set on the page's root element;
+ * - `brink.locale` is the browser's locale, with the 12- or 24-hour clock the harness picks (by
+ *   default the browser's, as `Intl` reports it);
  * - links and `window.open` leaving the package go to `brink.open`, as Brink sends them to the
  *   Mac's default apps.
  *
@@ -61,7 +63,7 @@
     return null;
   })();
 
-  /** What the harness says at the start: whether the tab is shown, and the theme. */
+  /** What the harness says at the start: whether the tab is shown, the theme and the locale. */
   const boot = (() => {
     try {
       if (harness) return JSON.parse(harness.brinkHarness.boot());
@@ -111,6 +113,10 @@
       theme = message.theme;
       applyTheme();
       emit('theme', { colorScheme: theme.colorScheme });
+    } else if (message.type === 'locale') {
+      // Brink sends no event for this: the page sees it the next time it reads brink.locale.
+      locale = makeLocale(message.locale);
+      log(`locale ${JSON.stringify(locale)} (no event)`);
     }
   });
 
@@ -169,6 +175,25 @@
   }
   applyTheme();
 
+  // MARK: - The locale
+
+  /** Whether the browser's locale shows the time with a 12-hour clock, as `Intl` reports it. */
+  function browserTwelveHour() {
+    const { hourCycle, hour12 } = new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions();
+    if (hourCycle) return hourCycle === 'h11' || hourCycle === 'h12';
+    return Boolean(hour12);
+  }
+
+  /** `brink.locale` as Brink gives it: `{ identifier, hour12 }`, frozen. */
+  function makeLocale({ identifier, hour12 }) {
+    return Object.freeze({ identifier: String(identifier), hour12: Boolean(hour12) });
+  }
+
+  let locale = makeLocale((boot && boot.locale) || {
+    identifier: new Intl.DateTimeFormat().resolvedOptions().locale,
+    hour12: browserTwelveHour(),
+  });
+
   // MARK: - The tab
 
   let visible = boot ? boot.visible !== false : true;
@@ -197,7 +222,8 @@
       return visible;
     },
     async saveState(value) {
-      const text = stringOrNull('brink.tab.saveState', value);
+      // "" is nothing to save, as null is: Brink keeps it as null.
+      const text = stringOrNull('brink.tab.saveState', value) || null;
       if (text !== null && byteLength(text) > TAB_STATE_LIMIT) {
         throw brinkError('too-large', `A tab's state can be at most ${TAB_STATE_LIMIT} bytes (this is ${byteLength(text)}).`);
       }
@@ -415,6 +441,10 @@
 
   const brink = Object.freeze({
     plugin,
+    // A getter, so the harness can change it, as Brink does when the Mac's settings change.
+    get locale() {
+      return locale;
+    },
     tab,
     storage,
     fetch: fetchThroughBrink,

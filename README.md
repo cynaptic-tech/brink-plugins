@@ -67,6 +67,7 @@ The harness page shows the plugin in a frame you can resize, with:
   state to restore, and **Close tab** (which asks first if the plugin is busy);
 - light and dark themes, an accent color and a font size, setting the `--brink-*` variables and
   sending `theme`;
+- a 12- or 24-hour clock, or the browser's, for `brink.locale`;
 - **Hide tab**, **Show tab** and **Focus tab**, sending `show`, `hide` and `focus`;
 - the plugin's storage, both areas, with their sizes, and buttons to remove keys as another tab
   might. Open the harness in a second browser tab to see `storage` events between tabs;
@@ -75,8 +76,8 @@ The harness page shows the plugin in a frame you can resize, with:
 The server reads files on every request: save, then **Reload**. Storage is kept in the
 browser's `localStorage`, which holds a few megabytes, less than Brink allows. Other ways the
 harness isn't Brink: the page's `prefers-color-scheme` follows your browser rather than the
-theme switch, the browser's own shortcuts win over the page's, links open in browser tabs, and
-file pickers and downloads are the browser's.
+theme switch, `brink.locale.identifier` is your browser's locale, the browser's own shortcuts win
+over the page's, links open in browser tabs, and file pickers and downloads are the browser's.
 
 ## Checking and testing
 

@@ -6,8 +6,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  dayDifference, dayWord, describeDifference, formatOffset, machineTime, nextTickDelay, prefersTwelveHour,
-  relationText, systemZone, timeParts, widestTimeParts, zoneOffset, zoneTime,
+  dayDifference, dayWord, describeDifference, formatOffset, machineTime, macPrefersTwelveHour, nextTickDelay,
+  prefersTwelveHour, relationText, systemZone, timeParts, widestTimeParts, zoneOffset, zoneTime,
 } from '../clock.js';
 import { isTimeZone } from '../zones.js';
 
@@ -96,6 +96,13 @@ test('the Mac\'s preferences come from Intl', () => {
   assert.equal(prefersTwelveHour('en-GB'), false);
   assert.equal(prefersTwelveHour('de-DE'), false);
   assert.ok(isTimeZone(systemZone()));
+});
+
+test('the Mac\'s clock is brink.locale\'s, whatever Intl says, and Intl\'s in an older Brink', () => {
+  // A Mac in the US switched to 24-hour time, and one in Germany switched to 12-hour.
+  assert.equal(macPrefersTwelveHour({ identifier: 'en-US', hour12: false }), false);
+  assert.equal(macPrefersTwelveHour({ identifier: 'de-DE', hour12: true }), true);
+  assert.equal(macPrefersTwelveHour(undefined), prefersTwelveHour());
 });
 
 test('day differences, and their words', () => {
