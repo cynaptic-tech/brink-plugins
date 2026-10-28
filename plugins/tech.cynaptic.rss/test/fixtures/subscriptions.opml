@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="1.0">
+  <head>
+    <title>Subscriptions from Example Reader</title>
+  </head>
+  <body>
+    <outline text="Food &amp; Drink" title="Food &amp; Drink">
+      <outline type="rss" text="Example Kitchen" title="Example Kitchen" xmlUrl="https://kitchen.example.com/feed.json" htmlUrl="https://kitchen.example.com/"/>
+      <outline type="rss" text="The Example Garden" xmlurl="https://garden.example.com/feed/" htmlUrl="https://garden.example.com"/>
+    </outline>
+    <outline text="Outdoors">
+      <outline text="Walking">
+        <outline type="rss" text="Example Notes" xmlUrl="feed://notes.example.org/atom.xml"/>
+      </outline>
+    </outline>
+    <outline type="rss" text="Example Campus News" xmlUrl="https://news.example.edu/rss"/>
+    <outline type="rss" text="Duplicate" xmlUrl="https://kitchen.example.com/feed.json"/>
+    <outline type="rss" text="Not a web feed" xmlUrl="javascript:alert(1)"/>
+  </body>
+</opml>

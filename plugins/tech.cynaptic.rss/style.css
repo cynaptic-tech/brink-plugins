@@ -1,0 +1,536 @@
+/*
+  RSS Feeds' look: Brink's variables for every color and the font, so it follows the theme, with
+  other shades mixed from them. Neutral surfaces; the accent only for unread dots, focus, the
+  selected row while the list has focus, and the Done button. Native controls where there are
+  some (the view menu, buttons, text fields), so they look like the Mac's. Brink sets
+  `color-scheme` on the root, so light-dark() picks shadows to suit. The fallbacks are for opening
+  the page outside Brink.
+*/
+
+:root {
+  --text: var(--brink-text, CanvasText);
+  --background: var(--brink-background, Canvas);
+  --accent: var(--brink-accent, AccentColor);
+  --muted: color-mix(in srgb, var(--text) 55%, transparent);
+  --faint: color-mix(in srgb, var(--text) 7%, transparent);
+  --line: color-mix(in srgb, var(--text) 12%, transparent);
+  --raised: color-mix(in srgb, var(--text) 4%, var(--background));
+  height: 100%;
+}
+
+body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--text);
+  font: var(--brink-font, 13px system-ui, sans-serif);
+}
+
+button,
+input,
+select {
+  font: inherit;
+  accent-color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* MARK: - The toolbar */
+
+.toolbar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 6px 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.view-menu {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  margin-right: auto;
+}
+
+.tool {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  opacity: 0.6;
+}
+
+.tool:hover:not(:disabled),
+.tool:focus-visible {
+  opacity: 1;
+  background: var(--faint);
+}
+
+.tool:disabled {
+  opacity: 0.25;
+}
+
+.tool svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tool .teeth {
+  fill: currentColor;
+  stroke: none;
+}
+
+.tool .ring {
+  stroke-width: 2.6;
+}
+
+.tool.spinning svg {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool.spinning svg {
+    animation: none;
+  }
+}
+
+.notice {
+  flex: none;
+  margin: 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--faint);
+  font-size: 0.9em;
+}
+
+.notice::before {
+  content: "⚠︎ ";
+}
+
+/* MARK: - The articles */
+
+.articles {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  outline: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  padding: 7px 10px 8px 2px;
+  border-bottom: 1px solid var(--faint);
+  cursor: default;
+}
+
+.row .dot {
+  align-self: start;
+  justify-self: center;
+  width: 7px;
+  height: 7px;
+  margin-top: calc(1.35em + 6px);
+  border-radius: 50%;
+}
+
+.row.unread .dot {
+  background: var(--accent);
+}
+
+/* A read row's dot shows on hover, as a ring, to mark it unread again. */
+.row.read:hover .dot {
+  box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: 0.85em;
+}
+
+.icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  object-fit: contain;
+}
+
+.icon.letter {
+  display: grid;
+  place-items: center;
+  background: var(--line);
+  color: var(--text);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.feed {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date {
+  flex: none;
+  margin-left: auto;
+  padding-left: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+.row.unread .title {
+  font-weight: 600;
+}
+
+.summary {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.92em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The selection: the accent while the list has focus, a neutral shade when it doesn't, as macOS lists do. */
+.row.selected {
+  background: var(--line);
+}
+
+.articles:focus .row.selected {
+  background: var(--accent);
+  color: white;
+}
+
+.articles:focus .row.selected .meta,
+.articles:focus .row.selected .summary {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+.articles:focus .row.selected.unread .dot {
+  background: white;
+}
+
+.articles:focus-visible {
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+.empty {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* MARK: - The Feeds sheet */
+
+.sheet {
+  box-sizing: border-box;
+  width: min(560px, calc(100vw - 20px));
+  max-height: calc(100vh - 20px);
+  padding: 12px 14px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: 0 10px 34px light-dark(rgba(0, 0, 0, 0.18), rgba(0, 0, 0, 0.55));
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sheet::backdrop {
+  background: light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.35));
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sheet h2 {
+  margin: 0;
+  font-size: 1.15em;
+  font-weight: 600;
+}
+
+button.primary {
+  padding: 3px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--accent);
+  color: white;
+}
+
+.legend {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.add-form {
+  margin: 0;
+}
+
+.add-row {
+  display: flex;
+  gap: 6px;
+}
+
+.add-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.message {
+  margin: 4px 0 0;
+  min-height: 1.3em;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.message:empty {
+  min-height: 0;
+  margin: 0;
+}
+
+.message.problem {
+  color: var(--text);
+}
+
+.message.problem::before {
+  content: "⚠︎ ";
+}
+
+.feed-list {
+  flex: 1 1 auto;
+  min-height: 3em;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--background);
+}
+
+.folder-group + .folder-group {
+  border-top: 1px solid var(--line);
+}
+
+.folder-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px 2px;
+}
+
+.folder-row .name-field {
+  flex: 1;
+  font-weight: 600;
+}
+
+.folder-empty {
+  margin: 0;
+  padding: 6px 10px 10px 30px;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.loose .feed-row:first-child,
+.folder-row + [role="list"] .feed-row:first-child {
+  border-top: 0;
+}
+
+.feed-row {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 4px 8px;
+  padding: 6px 8px 6px 10px;
+  border-top: 1px solid var(--faint);
+}
+
+.folder-group:not(.loose) .feed-row {
+  padding-left: 22px;
+}
+
+.feed-row .icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 3px;
+}
+
+.feed-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Names edit in place: plain text until hovered or focused, as in a Finder list. */
+.name-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 1px 4px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+}
+
+.name-field:hover {
+  border-color: var(--line);
+}
+
+.name-field:focus {
+  border-color: var(--accent);
+  background: var(--background);
+  outline: none;
+}
+
+.name-field::placeholder {
+  color: var(--muted);
+}
+
+.feed-url {
+  overflow: hidden;
+  padding: 0 5px;
+  color: var(--muted);
+  font-size: 0.85em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-problem {
+  padding: 2px 5px 0;
+  font-size: 0.85em;
+}
+
+.feed-problem::before {
+  content: "⚠︎ ";
+}
+
+.feed-problem.gone {
+  color: var(--muted);
+}
+
+.feed-folder {
+  max-width: 9em;
+}
+
+.remove {
+  white-space: nowrap;
+}
+
+.remove.confirming {
+  font-weight: 600;
+}
+
+.sheet-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.interval-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+
+/* A narrow tab: the folder menu and Remove go under the name. */
+@media (max-width: 420px) {
+  .feed-row {
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+  }
+
+  .feed-row .feed-folder {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .feed-row .remove {
+    grid-column: 3;
+    grid-row: 2;
+  }
+}

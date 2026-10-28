@@ -1,0 +1,23 @@
+
+
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Example Radio & Friends</title>
+<link>http://radio.example.com/</link>
+<description>Shows&nbsp;and&nbsp;schedules</description>
+<item>
+<title>Tonight: Jazz & Blues</title>
+<link>http://radio.example.com/shows/jazz?day=mon&amp;hour=21</link>
+<dc:creator>Pat</dc:creator>
+<pubDate>Mon, 26 Oct 2026 21:00:00 PST</pubDate>
+<description>Two hours of records&nbsp;&mdash; requests welcome. Smart quotes pasted from a word processor: done.</description>
+<guid>radio-2026-10-26</guid>
+</item>
+<item>
+<title>Fund drive &copy; 2026</title>
+<link>http://radio.example.com/fund</link>
+<pubDate>Sat, 24 Oct 2026 09:00:00 GMT</pubDate>
+</item>
+</channel>
+</rss>

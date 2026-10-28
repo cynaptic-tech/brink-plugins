@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Example Status</title>
+<link>https://status.example.com/</link>
+<item>
+<title>All systems normal</title>
+<link>https://status.example.com/incidents/41</link>
+<pubDate>Tue, 27 Oct 2026 08:00:00 GMT</pubDate>
+</item>
+<item>
+<title>Scheduled maintenance</title>
+<link>https://status.example.com/incidents/40</link>
+<pubDate>Sun, 25 Oct 2026 02:00:00 GMT</pubDate>
+</item>
+<item>
+<title>Database slow <b>for an hour</title>
+<link>https://status.example.com/incidents/39</link>

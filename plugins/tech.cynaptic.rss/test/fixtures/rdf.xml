@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rdf:RDF
+  xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+  xmlns="http://purl.org/rss/1.0/"
+  xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel rdf:about="https://news.example.edu/">
+    <title>Example Campus News</title>
+    <link>https://news.example.edu/</link>
+    <description>What's happening on campus</description>
+    <items>
+      <rdf:Seq>
+        <rdf:li rdf:resource="https://news.example.edu/story/1"/>
+        <rdf:li rdf:resource="https://news.example.edu/story/2"/>
+      </rdf:Seq>
+    </items>
+  </channel>
+  <item rdf:about="https://news.example.edu/story/1">
+    <title>Library opens late for exams</title>
+    <link>https://news.example.edu/story/1</link>
+    <dc:date>2026-10-26T14:00:00-04:00</dc:date>
+    <description>Open until 2 a.m. through the end of term.</description>
+  </item>
+  <item rdf:about="https://news.example.edu/story/2">
+    <title>New bike racks</title>
+    <link>https://news.example.edu/story/2</link>
+    <dc:date>2026-10-24</dc:date>
+  </item>
+</rdf:RDF>

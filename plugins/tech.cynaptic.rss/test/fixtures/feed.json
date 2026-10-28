@@ -1,0 +1,31 @@
+{
+  "version": "https://jsonfeed.org/version/1.1",
+  "title": "Example Kitchen",
+  "home_page_url": "https://kitchen.example.com/",
+  "feed_url": "https://kitchen.example.com/feed.json",
+  "language": "en",
+  "authors": [{ "name": "Alex" }],
+  "items": [
+    {
+      "id": "https://kitchen.example.com/2026/10/soup",
+      "url": "https://kitchen.example.com/2026/10/soup",
+      "title": "A soup for cold evenings",
+      "content_html": "<p>Leeks, potatoes &amp; a <strong>lot</strong> of pepper.</p>",
+      "date_published": "2026-10-25T17:00:00-05:00"
+    },
+    {
+      "id": 1042,
+      "url": "https://kitchen.example.com/2026/10/bread",
+      "content_text": "No title here, just a note that the bread came out well today.",
+      "date_published": "2026-10-23T08:30:00Z"
+    },
+    {
+      "id": "short-3",
+      "external_url": "https://other.example.net/recipe",
+      "title": "Someone else's pie",
+      "summary": "A link to a pie worth making.",
+      "date_modified": "2026-10-20T12:00:00Z"
+    },
+    "not an item"
+  ]
+}

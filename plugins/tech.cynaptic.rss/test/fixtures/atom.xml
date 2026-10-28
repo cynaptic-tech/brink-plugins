@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://notes.example.org/">
+  <title type="text">Example Notes</title>
+  <subtitle>Short posts about long walks</subtitle>
+  <link href="https://notes.example.org/atom.xml" rel="self" type="application/atom+xml"/>
+  <link href="https://notes.example.org/" rel="alternate" type="text/html"/>
+  <updated>2026-10-27T09:15:00+01:00</updated>
+  <id>tag:notes.example.org,2020:feed</id>
+  <author>
+    <name>Sam Example</name>
+  </author>
+  <entry>
+    <title type="html">Up the hill &amp;amp; down again</title>
+    <link href="posts/up-the-hill/" rel="alternate" type="text/html"/>
+    <link href="posts/up-the-hill/comments.xml" rel="replies" type="application/atom+xml"/>
+    <id>tag:notes.example.org,2026-10-27:/posts/up-the-hill</id>
+    <published>2026-10-27T09:15:00+01:00</published>
+    <updated>2026-10-27T10:00:00+01:00</updated>
+    <summary type="html">&lt;p&gt;A short walk with a &lt;em&gt;long&lt;/em&gt; view.&lt;/p&gt;</summary>
+    <content type="html">&lt;p&gt;The whole post.&lt;/p&gt;</content>
+  </entry>
+  <entry xml:base="https://notes.example.org/archive/">
+    <title>Maps &lt;and&gt; compasses</title>
+    <link href="maps/"/>
+    <id>tag:notes.example.org,2026-10-21:/archive/maps</id>
+    <updated>2026-10-21T18:00:00Z</updated>
+    <content type="xhtml">
+      <div xmlns="http://www.w3.org/1999/xhtml">
+        <p>Paper maps never run out of battery.</p>
+      </div>
+    </content>
+  </entry>
+  <entry>
+    <title type="text">  A title
+      across lines  </title>
+    <link rel="enclosure" href="audio/episode-1.mp3" type="audio/mpeg"/>
+    <link rel="alternate" href="https://elsewhere.example.net/walk"/>
+    <id>urn:uuid:7f3e2b1a-0c4d-4e5f-8a9b-1c2d3e4f5a6b</id>
+    <updated>2026-10-19T08:00:00Z</updated>
+  </entry>
+</feed>

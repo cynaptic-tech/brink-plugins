@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RSS Feeds</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <!-- The toolbar: which articles the tab shows, and what to do with them. -->
+  <header class="toolbar">
+    <label class="visually-hidden" for="view">Show</label>
+    <select id="view" class="view-menu"></select>
+    <button id="mark-all" class="tool" type="button" aria-label="Mark All as Read" title="Mark All as Read">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.4"></circle><path d="M5.1 8.2 7.1 10.2 10.9 6"></path></svg>
+    </button>
+    <button id="refresh" class="tool" type="button" aria-label="Refresh" title="Refresh">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8a5.2 5.2 0 1 1-1.6-3.75"></path><path d="M12.2 1.9v2.9H9.3"></path></svg>
+    </button>
+    <button id="manage" class="tool" type="button" aria-haspopup="dialog" aria-label="Feeds and settings" title="Feeds and settings">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <g class="teeth">
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(45 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(90 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(135 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(180 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(225 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(270 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(315 8 8)"></rect>
+        </g>
+        <circle class="ring" cx="8" cy="8" r="3.9"></circle>
+      </svg>
+    </button>
+  </header>
+
+  <!-- A problem with the feed this tab shows. -->
+  <p id="notice" class="notice" role="status" hidden></p>
+
+  <!-- The articles: a list box, so ↑ and ↓ move, Return opens and Space marks read or unread. -->
+  <ul id="articles" class="articles" role="listbox" tabindex="0" aria-label="Articles"></ul>
+
+  <div id="empty" class="empty" hidden>
+    <p id="empty-text"></p>
+    <button id="empty-add" type="button" hidden>Add a Feed…</button>
+  </div>
+
+  <!-- Feeds and settings: adding, renaming, folders, OPML and the refresh interval. -->
+  <dialog id="feeds" class="sheet" aria-labelledby="feeds-title">
+    <header class="sheet-header">
+      <h2 id="feeds-title">Feeds</h2>
+      <button id="feeds-done" class="primary" type="button">Done</button>
+    </header>
+
+    <form id="add-form" class="add-form">
+      <label class="legend" for="add-url">Add a feed by its address, or a website’s</label>
+      <div class="add-row">
+        <input id="add-url" type="text" inputmode="url" placeholder="example.com/feed" autocomplete="off"
+          autocapitalize="off" spellcheck="false" aria-describedby="add-message">
+        <button id="add-button" type="submit">Add</button>
+      </div>
+      <p id="add-message" class="message" role="status"></p>
+    </form>
+
+    <div id="feed-list" class="feed-list"></div>
+
+    <div class="sheet-actions">
+      <button id="new-folder" type="button">New Folder</button>
+      <span class="spacer"></span>
+      <button id="import-opml" type="button">Import OPML…</button>
+      <button id="export-opml" type="button">Export OPML…</button>
+      <input id="import-file" type="file" accept=".opml,.xml,text/x-opml,text/xml,application/xml" hidden>
+    </div>
+    <p id="import-message" class="message" role="status"></p>
+
+    <div class="interval-row">
+      <label for="interval">Refresh every</label>
+      <select id="interval"></select>
+    </div>
+  </dialog>
+</body>
+</html>

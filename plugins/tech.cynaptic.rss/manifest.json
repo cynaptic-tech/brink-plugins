@@ -1,0 +1,13 @@
+{
+  "id": "tech.cynaptic.rss",
+  "name": "RSS Feeds",
+  "version": "1.0.0",
+  "summary": "The newest articles from your RSS, Atom and JSON feeds, each opening in your browser.",
+  "author": "Cynaptic",
+  "symbol": "dot.radiowaves.up.forward",
+  "entry": "index.html",
+  "brinkAPI": 1,
+  "minimumBrink": "0.2.0",
+  "network": true,
+  "ageRating": "4+"
+}
