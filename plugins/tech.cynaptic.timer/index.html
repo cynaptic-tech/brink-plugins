@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Timer</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header class="top">
+    <!-- The three views, as tabs: the arrow keys move between them. -->
+    <div class="views" role="tablist" aria-label="Timer views">
+      <button id="view-countdowns" type="button" role="tab" aria-controls="countdowns" data-view="countdowns">Timers</button>
+      <button id="view-stopwatch" type="button" role="tab" aria-controls="stopwatch" data-view="stopwatch">Stopwatch</button>
+      <button id="view-pomodoro" type="button" role="tab" aria-controls="pomodoro" data-view="pomodoro">Pomodoro</button>
+    </div>
+
+    <button id="gear" class="gear" type="button" popovertarget="settings" aria-expanded="false"
+      aria-label="Timer settings" title="Timer settings">
+      <svg viewBox="0 0 16 16" aria-hidden="true">
+        <g class="teeth">
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(45 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(90 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(135 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(180 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(225 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(270 8 8)"></rect>
+          <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(315 8 8)"></rect>
+        </g>
+        <circle class="ring" cx="8" cy="8" r="3.9"></circle>
+      </svg>
+    </button>
+  </header>
+
+  <main class="content">
+    <!-- Countdowns: a form to start one, the presets, and the ones going. -->
+    <section id="countdowns" class="view" role="tabpanel" aria-labelledby="view-countdowns" hidden>
+      <form id="new-countdown" class="new-countdown" autocomplete="off">
+        <input id="countdown-name" class="field name-field" type="text" maxlength="40" placeholder="Name"
+          aria-label="Name (optional)" spellcheck="false">
+        <input id="countdown-duration" class="field duration-field" type="text" placeholder="10, 1:30, 1h 15m"
+          aria-label="Duration" aria-describedby="countdown-hint" spellcheck="false">
+        <button class="push primary" type="submit">Start</button>
+      </form>
+      <p id="countdown-hint" class="hint" hidden></p>
+      <div id="preset-buttons" class="chips" role="group" aria-label="Presets"></div>
+      <ul id="countdown-list" class="countdown-list" aria-label="Timers"></ul>
+    </section>
+
+    <!-- The stopwatch: its time, its buttons and its laps. -->
+    <section id="stopwatch" class="view" role="tabpanel" aria-labelledby="view-stopwatch" hidden>
+      <div id="stopwatch-time" class="big-time" role="timer">0:00.0</div>
+      <div class="controls">
+        <button id="stopwatch-lap" class="push" type="button">Lap</button>
+        <button id="stopwatch-start" class="push primary" type="button">Start</button>
+        <button id="stopwatch-reset" class="push" type="button">Reset</button>
+      </div>
+      <ol id="lap-list" class="laps" aria-label="Laps"></ol>
+    </section>
+
+    <!-- Pomodoro: the phase and round, its time left, its buttons, and the rounds done today. -->
+    <section id="pomodoro" class="view" role="tabpanel" aria-labelledby="view-pomodoro" hidden>
+      <p class="phase-line"><span id="pomodoro-phase" class="phase-name">Work</span>
+        <span id="pomodoro-round" class="secondary">Round 1 of 4</span></p>
+      <div id="pomodoro-time" class="big-time" role="timer">25:00</div>
+      <div class="progress big-progress" aria-hidden="true"><div id="pomodoro-progress" class="progress-fill"></div></div>
+      <div class="controls">
+        <button id="pomodoro-start" class="push primary" type="button">Start</button>
+        <button id="pomodoro-skip" class="push" type="button" hidden>Skip break</button>
+        <button id="pomodoro-reset" class="push" type="button">Reset</button>
+      </div>
+      <p id="pomodoro-today" class="secondary today"></p>
+    </section>
+  </main>
+
+  <!-- Said aloud by screen readers: timers starting, and time's up. -->
+  <div id="announce" class="visually-hidden" aria-live="polite"></div>
+
+  <!-- The settings: what time's up does, Pomodoro's lengths, and the presets. A popover, so
+       Escape and clicking outside close it. -->
+  <div id="settings" class="settings" popover role="dialog" aria-label="Timer settings">
+    <fieldset>
+      <legend>When time’s up</legend>
+      <div class="sound-row">
+        <label class="check"><input id="alert-sound" type="checkbox"> Play a sound</label>
+        <select id="sound-name" class="field" aria-label="Sound"></select>
+        <button id="sound-test" class="push small" type="button" aria-label="Play the sound" title="Play the sound">Play</button>
+      </div>
+      <label class="check"><input id="alert-popup" type="checkbox"> Show a pop-up</label>
+      <p id="alert-none" class="hint" hidden>Neither: only this tab shows that time’s up.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Pomodoro</legend>
+      <div class="lengths">
+        <label for="length-work">Work</label>
+        <input id="length-work" class="field number" type="number" min="1" max="120" step="1" data-setting="work">
+        <span class="secondary">min</span>
+        <label for="length-short-break">Break</label>
+        <input id="length-short-break" class="field number" type="number" min="1" max="60" step="1" data-setting="shortBreak">
+        <span class="secondary">min</span>
+        <label for="length-long-break">Long break</label>
+        <input id="length-long-break" class="field number" type="number" min="1" max="120" step="1" data-setting="longBreak">
+        <span class="secondary">min</span>
+        <label for="length-every">Long break every</label>
+        <input id="length-every" class="field number" type="number" min="1" max="12" step="1" data-setting="longBreakEvery">
+        <span class="secondary">rounds</span>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Presets</legend>
+      <ul id="preset-list" class="preset-list" aria-label="Presets"></ul>
+      <form id="new-preset" class="new-preset" autocomplete="off">
+        <input id="preset-name" class="field name-field" type="text" maxlength="40" placeholder="Name"
+          aria-label="Preset name (optional)" spellcheck="false">
+        <input id="preset-duration" class="field" type="text" placeholder="Duration" aria-label="Preset duration"
+          aria-describedby="preset-hint" spellcheck="false">
+        <button class="push" type="submit">Add</button>
+      </form>
+      <p id="preset-hint" class="hint" hidden></p>
+    </fieldset>
+  </div>
+</body>
+</html>

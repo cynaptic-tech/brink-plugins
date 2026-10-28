@@ -1,0 +1,13 @@
+{
+  "id": "tech.cynaptic.timer",
+  "name": "Timer",
+  "version": "1.0.0",
+  "summary": "Countdowns, a stopwatch and Pomodoro rounds, with a sound or a pop-up when time's up.",
+  "author": "Cynaptic",
+  "symbol": "timer",
+  "entry": "index.html",
+  "brinkAPI": 1,
+  "minimumBrink": "0.2.0",
+  "network": false,
+  "ageRating": "4+"
+}
