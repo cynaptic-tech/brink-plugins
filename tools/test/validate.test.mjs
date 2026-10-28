@@ -157,6 +157,8 @@ describe('source scanning', () => {
       'export * from "./g.js";',
       'const h = await import("./h.js");',
       '// import "./commented.js";',
+      "$('empty-import').addEventListener('click', go);",
+      "const label = 'reimport'; x.import('./not-a-module.js');",
     ].join('\n');
     assert.deepEqual(findImports(source), [
       { specifier: './a.js', line: 1 },

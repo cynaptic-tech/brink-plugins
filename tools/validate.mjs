@@ -266,12 +266,13 @@ export function findImports(source) {
   const found = [];
   const patterns = [
     // import x from "…", import { a, b as c } from "…", import * as x from "…", import "…"
-    // (the names between import and from are bounded, so odd text can't make it slow)
-    /\bimport\s*(?:[\w$*{}\s,]{1,500}?\s*from\s*)?(["'])([^"'\n]+)\1/g,
+    // (the names between import and from are bounded, so odd text can't make it slow). Not
+    // inside a word or a string: `$('empty-import')` isn't an import.
+    /(?<![\w$.'"`-])import\b\s*(?:[\w$*{}\s,]{1,500}?\s*from\s*)?(["'])([^"'\n]+)\1/g,
     // export * from "…", export { a } from "…"
     /\bexport\s*(?:\*(?:\s*as\s+[\w$]+)?|\{[^}]*\})\s*from\s*(["'])([^"'\n]+)\1/g,
     // import("…")
-    /\bimport\s*\(\s*(["'`])([^"'`\n]+)\1\s*\)/g,
+    /(?<![\w$.'"`-])import\s*\(\s*(["'`])([^"'`\n]+)\1\s*\)/g,
   ];
   for (const pattern of patterns) {
     for (const match of text.matchAll(pattern)) {
