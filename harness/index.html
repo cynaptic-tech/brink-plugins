@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brink plugin harness</title>
+  <link rel="stylesheet" href="harness.css">
+  <script type="module" src="harness.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div>
+      <h1 id="plugin-name">Loading…</h1>
+      <p id="plugin-about" class="muted"></p>
+    </div>
+    <p class="muted">Brink plugin harness · API version 1</p>
+  </header>
+
+  <section id="problems" class="problems" hidden>
+    <h2>The validator's findings</h2>
+    <ul id="problem-list"></ul>
+  </section>
+
+  <main>
+    <section class="tab-area" aria-label="The plugin's tab">
+      <div class="tab-strip">
+        <span id="tab-symbol" class="tab-symbol" title="The manifest's SF Symbol (Brink draws it here)"></span>
+        <span id="tab-title" class="tab-title"></span>
+        <span id="tab-busy" class="tab-busy" hidden>busy</span>
+      </div>
+      <div id="frame-box" class="frame-box">
+        <iframe id="plugin" title="The plugin"></iframe>
+        <div id="hidden-cover" class="cover" hidden>
+          <p>Hidden. In Brink the panel is closed or another tab is selected.</p>
+        </div>
+        <div id="closed-cover" class="cover" hidden>
+          <p>The tab is closed.</p>
+          <button id="reopen" type="button">Open a new tab</button>
+        </div>
+      </div>
+      <div id="tab-status" class="status-line"></div>
+      <p class="muted small">Drag the frame's corner to resize it.</p>
+    </section>
+
+    <aside class="controls">
+      <section>
+        <h2>Tab</h2>
+        <dl class="facts">
+          <dt>Title</dt><dd id="fact-title"></dd>
+          <dt>Status</dt><dd id="fact-status"></dd>
+          <dt>Busy</dt><dd id="fact-busy"></dd>
+          <dt>Saved state</dt><dd><code id="fact-state"></code></dd>
+        </dl>
+        <div class="buttons">
+          <button id="reload" type="button" title="As relaunching Brink does: the page loads again with its saved state">Reload</button>
+          <button id="reload-new" type="button" title="A new tab of the plugin: no saved state">Reload as a new tab</button>
+          <button id="close-tab" type="button" title="Brink asks first if the plugin set busy text">Close tab</button>
+        </div>
+        <label class="stacked" for="state-input">Restore with this state</label>
+        <textarea id="state-input" rows="2" spellcheck="false" placeholder="A tab state string"></textarea>
+        <div class="buttons">
+          <button id="restore" type="button">Reload with this state</button>
+        </div>
+      </section>
+
+      <section>
+        <h2>Theme</h2>
+        <div class="row">
+          <label><input type="radio" name="scheme" value="light"> Light</label>
+          <label><input type="radio" name="scheme" value="dark"> Dark</label>
+        </div>
+        <div class="row">
+          <label>Accent <input id="accent" type="color"></label>
+          <label>Font size <input id="font-size" type="number" min="9" max="36" step="1"></label>
+        </div>
+        <p class="muted small">Changes set the page's <code>--brink-*</code> variables and send <code>theme</code>.
+          The page's <code>prefers-color-scheme</code> follows your browser, not this switch.</p>
+      </section>
+
+      <section>
+        <h2>Events</h2>
+        <div class="buttons">
+          <button id="toggle-visible" type="button">Hide tab</button>
+          <button id="focus" type="button">Focus tab</button>
+        </div>
+        <p class="muted small">Visible: <span id="fact-visible">yes</span>. Clicking into the frame sends
+          <code>focus</code> too. Storage events come from other tabs: open this page in a second browser
+          tab, or change storage below.</p>
+      </section>
+
+      <section>
+        <h2>Storage</h2>
+        <p id="storage-total" class="muted small"></p>
+        <div id="storage-areas"></div>
+      </section>
+
+      <section>
+        <h2>Log</h2>
+        <ol id="log" class="log"></ol>
+        <div class="buttons">
+          <button id="clear-log" type="button">Clear log</button>
+        </div>
+      </section>
+
+      <details class="small">
+        <summary>Content Security Policy</summary>
+        <code id="csp" class="block"></code>
+      </details>
+    </aside>
+  </main>
+
+  <dialog id="alert">
+    <form method="dialog">
+      <h2 id="alert-title"></h2>
+      <p id="alert-message"></p>
+      <p class="muted small">Brink shows this in front of other apps until it's dismissed.</p>
+      <div class="buttons end">
+        <button value="ok" autofocus>OK</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

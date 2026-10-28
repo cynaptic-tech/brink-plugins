@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hello</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Hello</h1>
+    <p id="about" class="muted"></p>
+
+    <section>
+      <h2>Count</h2>
+      <p id="count" class="count">0</p>
+      <div class="buttons">
+        <button id="add" type="button">Add one</button>
+        <button id="reset" type="button">Reset</button>
+      </div>
+      <p class="muted">Kept in <code>brink.storage.synced</code>, so every Hello tab shares it. The tab's
+        title shows it.</p>
+    </section>
+
+    <section>
+      <h2>Tab state</h2>
+      <p>Saved state: <code id="state"></code></p>
+      <form id="state-form" class="buttons">
+        <input id="state-input" type="text" placeholder="Anything up to 4 KB" aria-label="Tab state">
+        <button type="submit">Save</button>
+      </form>
+    </section>
+
+    <section>
+      <h2>Theme</h2>
+      <p>The color scheme is <strong id="scheme"></strong>. This page's colors and font are Brink's
+        <code>--brink-*</code> variables.</p>
+    </section>
+
+    <section>
+      <h2>Events</h2>
+      <p id="visible" class="muted"></p>
+      <ol id="events" class="events"></ol>
+    </section>
+
+    <section>
+      <h2>More</h2>
+      <p><label><input id="busy" type="checkbox"> Busy: closing the tab asks first</label></p>
+      <div class="buttons">
+        <button id="alert" type="button">Show an alert</button>
+      </div>
+      <p>Links leave the plugin for the browser: <a href="https://brinkbar.com/">brinkbar.com</a>.</p>
+    </section>
+  </main>
+</body>
+</html>

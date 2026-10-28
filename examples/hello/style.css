@@ -1,0 +1,69 @@
+/*
+  Hello's look: Brink's variables for every color and the font, so the page follows the theme
+  (the fallbacks are for opening the page outside Brink).
+*/
+
+body {
+  margin: 0;
+  padding: 14px 16px 24px;
+  background: var(--brink-background, Canvas);
+  color: var(--brink-text, CanvasText);
+  font: var(--brink-font, 14px system-ui, sans-serif);
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.4em;
+}
+
+h2 {
+  margin: 0 0 6px;
+  font-size: 1em;
+}
+
+p {
+  margin: 4px 0;
+}
+
+section {
+  padding: 10px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+}
+
+.muted {
+  color: color-mix(in srgb, currentColor 60%, transparent);
+}
+
+.count {
+  color: var(--brink-accent, AccentColor);
+  font-size: 2.4em;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0;
+}
+
+button,
+input {
+  font: inherit;
+  accent-color: var(--brink-accent, AccentColor);
+}
+
+input[type="text"] {
+  flex: 1;
+  min-width: 8em;
+}
+
+a {
+  color: var(--brink-accent, LinkText);
+}
+
+.events {
+  margin: 4px 0 0;
+  padding-left: 1.4em;
+}

@@ -1,0 +1,388 @@
+/*
+  The harness page's look: neutral system colors, light or dark as the theme control sets
+  (data-theme on the root element), with Brink's violet only as an accent. The plugin's own page
+  is styled by the plugin, with the variables brink-stub.js sets.
+*/
+
+:root {
+  color-scheme: light;
+  --text: rgba(0, 0, 0, 0.85);
+  --muted: rgba(0, 0, 0, 0.5);
+  --background: #f5f5f7;
+  --surface: #ffffff;
+  --border: rgba(0, 0, 0, 0.12);
+  --accent: #8b5cf6;
+  --problem: #c0392b;
+  --warning: #9a6700;
+  /* The plugin pane's background, as brink-stub.js's palette: shown where the page is transparent. */
+  --pane: #ffffff;
+  font: 13px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --text: rgba(255, 255, 255, 0.85);
+  --muted: rgba(255, 255, 255, 0.5);
+  --background: #161616;
+  --surface: #232323;
+  --border: rgba(255, 255, 255, 0.14);
+  --problem: #ff6b5e;
+  --warning: #e3b341;
+  --pane: #1e1e1e;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px 20px 32px;
+  background: var(--background);
+  color: var(--text);
+}
+
+h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
+p {
+  margin: 4px 0;
+}
+
+code {
+  font: 12px ui-monospace, "SF Mono", Menlo, monospace;
+  overflow-wrap: anywhere;
+}
+
+code.block {
+  display: block;
+  margin-top: 6px;
+  white-space: pre-wrap;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 12px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.problems {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--problem);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.problems ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.problems .error {
+  color: var(--problem);
+}
+
+.problems .warning {
+  color: var(--warning);
+}
+
+main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+/* The tab: a strip like Brink's tab, the frame, and the status line under it. */
+
+.tab-area {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tab-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 5px 12px;
+  border: 1px solid var(--border);
+  border-bottom: none;
+  border-radius: 8px 8px 0 0;
+  background: var(--surface);
+}
+
+.tab-symbol {
+  padding: 1px 5px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--muted);
+  font: 11px ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.tab-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.tab-busy {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 11px;
+}
+
+.frame-box {
+  position: relative;
+  width: 420px;
+  height: 560px;
+  min-width: 220px;
+  min-height: 160px;
+  max-width: 100%;
+  overflow: hidden;
+  resize: both;
+  border: 1px solid var(--border);
+  border-radius: 0 8px 8px 8px;
+  background: var(--pane);
+}
+
+.frame-box iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  background: color-mix(in srgb, var(--pane) 88%, transparent);
+  text-align: center;
+}
+
+.cover[hidden] {
+  display: none;
+}
+
+.status-line {
+  min-height: 20px;
+  padding: 3px 4px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* The controls. */
+
+.controls {
+  display: flex;
+  flex: 1 1 340px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  max-width: 560px;
+}
+
+.controls > section {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+}
+
+.facts dt {
+  color: var(--muted);
+}
+
+.facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.buttons,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 6px 0;
+}
+
+.buttons {
+  gap: 6px;
+}
+
+.buttons.end {
+  justify-content: flex-end;
+}
+
+button {
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--accent);
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+input,
+textarea {
+  font: inherit;
+  color: var(--text);
+  accent-color: var(--accent);
+}
+
+input[type="number"] {
+  width: 4em;
+}
+
+textarea {
+  width: 100%;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--background);
+  font: 12px ui-monospace, "SF Mono", Menlo, monospace;
+  resize: vertical;
+}
+
+.stacked {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+/* Storage: one table per area. */
+
+.area + .area {
+  margin-top: 10px;
+}
+
+.area-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.area table {
+  width: 100%;
+  margin-top: 4px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.area th,
+.area td {
+  padding: 3px 4px;
+  border-top: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.area th {
+  color: var(--muted);
+  font-weight: normal;
+}
+
+.area td code {
+  display: block;
+  max-height: 6.5em;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.area .key {
+  width: 30%;
+}
+
+.area .size {
+  width: 4.5em;
+  color: var(--muted);
+}
+
+.area .actions {
+  width: 4.5em;
+  text-align: right;
+}
+
+/* The log. */
+
+.log {
+  max-height: 240px;
+  margin: 0;
+  padding: 0 0 0 4px;
+  overflow: auto;
+  list-style: none;
+  font: 12px ui-monospace, "SF Mono", Menlo, monospace;
+}
+
+.log li {
+  padding: 1px 0;
+  overflow-wrap: anywhere;
+}
+
+.log time {
+  margin-right: 6px;
+  color: var(--muted);
+}
+
+dialog {
+  max-width: 380px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.25);
+}

@@ -1,0 +1,13 @@
+{
+  "id": "tech.cynaptic.examples.hello",
+  "name": "Hello",
+  "version": "1.0.0",
+  "summary": "An example: shows its tab state, sets its title, counts clicks and follows the theme.",
+  "author": "Cynaptic",
+  "symbol": "hand.wave",
+  "entry": "index.html",
+  "brinkAPI": 1,
+  "minimumBrink": "0.2.0",
+  "network": false,
+  "ageRating": "4+"
+}
