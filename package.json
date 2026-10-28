@@ -1,5 +1,6 @@
 {
   "name": "brink-plugins",
+  "license": "GPL-3.0-only",
   "private": true,
   "description": "Brink's community plugins, and the tools for checking and trying them.",
   "type": "module",
