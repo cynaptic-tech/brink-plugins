@@ -4,14 +4,31 @@
 Cynaptic's own, until reporting and review have run for a while. When the repository opens up,
 these are the rules a plugin is reviewed against; they apply to Cynaptic's plugins already.
 
+## License
+
+This repository, every plugin in it included, is licensed under the
+[GNU General Public License, version 3](LICENSE) only (`GPL-3.0-only`).
+
+- **What you contribute is GPL-3.0-only.** By opening a pull request, you agree that your
+  contribution is licensed under the GPL-3.0-only, as the rest of the repository is. You keep the
+  copyright in what you wrote; there's no agreement to sign and nothing is assigned to Cynaptic.
+- **Only what you may license that way.** Contribute only work you wrote, or have the right to
+  release under the GPL-3.0-only.
+- **Code and files from elsewhere** need a license compatible with the GPL-3.0, such as MIT, BSD,
+  ISC, Apache-2.0 or the LGPL, and keep it (rule 1 below). GPL-2.0-only code can't be combined
+  with the GPL-3.0 and isn't taken, nor is anything without a license.
+- **Copyleft:** anyone may use, change and share a plugin from here, and anyone who shares a
+  changed version must share it under the GPL-3.0 too, with its source. Each plugin's source is
+  this repository; the packages on brinkbar.com are built from it unchanged.
+
 ## Review rules
 
 Every plugin, and every update to one, is read in full before it's published.
 
 1. **No code from outside the package.** Every script, module, stylesheet and font is a file in
    the package. Nothing loads code from the web, a CDN or a package registry, at install or at
-   run time. Code taken from elsewhere is copied in whole, with its license and where it came
-   from noted at the top of the file.
+   run time. Code taken from elsewhere is copied in whole, with its license (one compatible
+   with the GPL-3.0; see "License" above) and where it came from noted at the top of the file.
 2. **4+ content only.** Nothing that would rate Brink above 4+ in the App Store: no violence,
    mature or suggestive themes, profanity or gambling. A plugin that shows what the user adds
    (feeds, bookmarks) shows it as text and links, and opens pages in the browser.
