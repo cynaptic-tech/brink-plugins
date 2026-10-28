@@ -255,9 +255,10 @@ Each area maps keys to values:
 
 Limits, per plugin:
 
-- A key is a non-empty string of up to 256 bytes (UTF-8).
+- A key is a non-empty string of up to 1 KB (UTF-8).
 - A value is at most 256 KB as JSON.
-- Everything together, both areas, keys and values, is at most 20 MB.
+- Each area holds at most 20 MB, keys and values together. The two areas are counted apart, so a
+  full `local` cache never stops the plugin saving to `synced`.
 
 When another tab of the same plugin changes a key, this tab gets a `storage` event; a tab isn't
 told of its own changes. Removing a plugin deletes its data.

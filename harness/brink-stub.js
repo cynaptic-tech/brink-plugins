@@ -30,7 +30,7 @@
 
   // Brink's limits (docs/api.md). Keep in step with tools/lib/rules.mjs and the docs.
   const TAB_STATE_LIMIT = 4 * 1024;
-  const KEY_LIMIT = 256;
+  const KEY_LIMIT = 1024;
   const VALUE_LIMIT = 256 * 1024;
   const STORAGE_LIMIT = 20 * 1024 * 1024;
   const AREAS = ['synced', 'local'];
@@ -235,13 +235,13 @@
     if (byteLength(key) > KEY_LIMIT) throw brinkError('invalid', `${call}: a key can be at most ${KEY_LIMIT} bytes.`);
   }
 
-  /** The bytes a plugin's storage takes, both areas together: each key and its value's JSON. */
-  function storageSize(skipping) {
+  /** The bytes one area of a plugin's storage takes (each area has its own limit): each key and its value's JSON. */
+  function storageSize(areaPrefix, skipping) {
     let total = 0;
     for (let i = 0; i < localStorage.length; i++) {
       const name = localStorage.key(i);
-      if (!name.startsWith(storagePrefix) || name === skipping) continue;
-      const key = name.slice(name.indexOf('/', storagePrefix.length) + 1);
+      if (!name.startsWith(areaPrefix) || name === skipping) continue;
+      const key = name.slice(areaPrefix.length);
       total += byteLength(key) + byteLength(localStorage.getItem(name) || '');
     }
     return total;
@@ -272,8 +272,8 @@
           throw brinkError('too-large',
             `${label}.set: a value can be at most ${VALUE_LIMIT / 1024} KB as JSON (this is ${Math.ceil(size / 1024)} KB).`);
         }
-        if (storageSize(prefix + key) + byteLength(key) + size > STORAGE_LIMIT) {
-          throw brinkError('too-large', `${label}.set: a plugin can store at most ${STORAGE_LIMIT / 1024 / 1024} MB.`);
+        if (storageSize(prefix, prefix + key) + byteLength(key) + size > STORAGE_LIMIT) {
+          throw brinkError('too-large', `${label}.set: a plugin can store at most ${STORAGE_LIMIT / 1024 / 1024} MB in ${label}.`);
         }
         try {
           localStorage.setItem(prefix + key, json);
