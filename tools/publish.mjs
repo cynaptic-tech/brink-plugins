@@ -4,11 +4,14 @@
  * brinkbar.com, as Brink's Support/publish-helper.sh does for the Terminal Helper. It checks every
  * package in plugins/ and refuses if any has errors; zips each one; writes index.json, each
  * plugin's manifest with its page, download, SHA-256, size and whether it's pulled (pulled.json);
- * signs it with the key in the login keychain (tools/keys.mjs) and checks the signature with the
- * public key Brink holds; and renders the pages from the templates in the checkout. It publishes
+ * signs it with the private key, which it asks for (tools/keys.mjs), and
+ * checks the signature with the public key Brink holds; and renders the pages from the templates in the checkout. It publishes
  * nothing itself: commit and push brink-www, and Cloudflare Pages makes it live.
  *
  * Usage: node tools/publish.mjs <brink-www checkout>
+ *
+ * It asks for the key only once everything else has passed, at a prompt that doesn't show it, or
+ * reads it from standard input when that isn't a terminal.
  *
  * In the checkout's public/plugins/ it writes:
  *   index.json, index.json.sig   the index Brink reads, and its Ed25519 signature in base64
@@ -26,7 +29,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { PUBLIC_KEY, privateKeyFrom, publicKeyFromRaw, rawPublicKey, readStoredKey, sign, verify } from './keys.mjs';
+import { PUBLIC_KEY, askForKey, privateKeyFrom, publicKeyFromRaw, rawPublicKey, sign, verify } from './keys.mjs';
 import { render } from './lib/template.mjs';
 import { readZip, sameFiles, writeZip } from './lib/zip.mjs';
 import { checkPackage, compareVersions, listPackages } from './validate.mjs';
@@ -53,9 +56,9 @@ export class PublishError extends Error {
 // MARK: - Publishing
 
 /**
- * Publishes the packages in `plugins` into the brink-www checkout `www`. `readKey` returns the
- * stored private key (PKCS #8 DER in base64), and it's only called once everything else has
- * passed; `publicKey` is the one Brink holds; `now` dates a changed index. Tests pass their own
+ * Publishes the packages in `plugins` into the brink-www checkout `www`. `readKey` returns (or
+ * resolves to) the private key (PKCS #8 DER in base64), and it's only called once everything else
+ * has passed; `publicKey` is the one Brink holds; `now` dates a changed index. Tests pass their own
  * keys, folders and time.
  *
  * Returns `{ changes, written, warnings }`: a line for each plugin that's new, updated or pulled,
@@ -66,7 +69,7 @@ export async function publish({
   www,
   plugins = path.join(repoRoot, 'plugins'),
   pulledFile = path.join(repoRoot, 'pulled.json'),
-  readKey = readStoredKey,
+  readKey = () => askForKey('Plugin index private key (not shown): '),
   publicKey = PUBLIC_KEY,
   now = new Date(),
 }) {
@@ -130,12 +133,12 @@ export async function publish({
 
   let key;
   try {
-    key = privateKeyFrom(readKey());
+    key = privateKeyFrom(await readKey());
   } catch (problem) {
     throw new PublishError(`${problem.message} Nothing was published.`);
   }
   if (rawPublicKey(key) !== publicKey) {
-    throw new PublishError(`The keychain's signing key isn't the one Brink holds (its public key is ${rawPublicKey(key)}, ` +
+    throw new PublishError(`That signing key isn't the one Brink holds (its public key is ${rawPublicKey(key)}, ` +
       `Brink's is ${publicKey}). Nothing was published.`);
   }
   const signature = sign(index, key);

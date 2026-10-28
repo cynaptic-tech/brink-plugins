@@ -1,50 +1,39 @@
 /**
- * Tests for tools/keys.mjs, with keys made in memory and a stand-in for `security`: nothing here
- * touches the keychain.
+ * Tests for tools/keys.mjs, with keys made in memory, stand-in terminals and a temporary folder:
+ * nothing here asks for a real key.
  */
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { describe, test } from 'node:test';
+import { mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { PassThrough, Readable } from 'node:stream';
+import { after, describe, test } from 'node:test';
 import {
-  KEYCHAIN_ACCOUNT,
-  KEYCHAIN_SERVICE,
+  askForKey,
+  check,
   generate,
   generateKeyPair,
   privateKeyFrom,
-  publicKey,
   publicKeyFromRaw,
   rawPublicKey,
-  readStoredKey,
   sign,
   verify,
 } from '../keys.mjs';
 
-/**
- * A stand-in for `security -i` with an in-memory keychain of one item. It understands the
- * commands keys.mjs sends, records them, and answers as `security` does.
- */
-function fakeSecurity(stored = null) {
-  const keychain = { value: stored, commands: [] };
-  keychain.run = (commands) => {
-    assert.equal(commands.length, 1, 'one command at a time, so the status is that command\'s');
-    const command = commands[0];
-    keychain.commands.push(command);
-    const item = `-s ${KEYCHAIN_SERVICE} -a ${KEYCHAIN_ACCOUNT}`;
-    if (command === `find-generic-password ${item}`) {
-      return keychain.value ? { status: 0, stdout: 'keychain: "login.keychain-db"\n', stderr: '' } : { status: 44, stdout: '', stderr: 'not found' };
-    }
-    if (command === `find-generic-password ${item} -w`) {
-      return keychain.value ? { status: 0, stdout: `${keychain.value}\n`, stderr: '' } : { status: 44, stdout: '', stderr: 'not found' };
-    }
-    const add = new RegExp(`^add-generic-password ${item} -w (\\S+)$`).exec(command);
-    if (add) {
-      if (keychain.value) return { status: 45, stdout: '', stderr: 'already exists' };
-      keychain.value = add[1];
-      return { status: 0, stdout: '', stderr: '' };
-    }
-    throw new Error(`Unexpected command: ${command}`);
-  };
-  return keychain;
+/** A stand-in for a terminal: what's typed is `keys`, sent once the prompt is written. */
+function terminal(keys) {
+  const input = new PassThrough();
+  input.isTTY = true;
+  input.modes = [];
+  input.setRawMode = (on) => input.modes.push(on);
+  const output = new PassThrough();
+  output.text = '';
+  output.on('data', (chunk) => {
+    output.text += chunk;
+    if (output.text.endsWith(': ')) setImmediate(() => input.write(keys));
+  });
+  return { input, output };
 }
 
 describe('keys', () => {
@@ -79,29 +68,59 @@ describe('keys', () => {
   });
 });
 
-describe('the keychain', () => {
-  test('generate stores a new key with the agreed service and account, and returns its public key', () => {
-    const keychain = fakeSecurity();
-    const raw = generate(keychain.run);
-    assert.ok(keychain.value);
-    assert.equal(rawPublicKey(privateKeyFrom(keychain.value)), raw);
-    assert.equal(keychain.commands[1], `add-generic-password -s ${KEYCHAIN_SERVICE} -a ${KEYCHAIN_ACCOUNT} -w ${keychain.value}`);
+describe('asking for the key', () => {
+  test('reads what\'s typed at the prompt, without showing it, and leaves raw mode', async () => {
+    const { privateKey } = generateKeyPair();
+    const { input, output } = terminal(`${privateKey}\r`);
+    assert.equal(await askForKey('Key: ', { input, output }), privateKey);
+    assert.equal(output.text, 'Key: \n');
+    assert.deepEqual(input.modes, [true, false]);
   });
 
-  test('generate refuses when a key is already there, and changes nothing', () => {
-    const existing = generateKeyPair().privateKey;
-    const keychain = fakeSecurity(existing);
-    assert.throws(() => generate(keychain.run), /already has/);
-    assert.equal(keychain.value, existing);
-    assert.ok(keychain.commands.every((command) => !command.startsWith('add-generic-password')));
+  test('backspace takes back what was typed', async () => {
+    const { input, output } = terminal('abx\u007fc\r');
+    assert.equal(await askForKey('Key: ', { input, output }), 'abc');
   });
 
-  test('public reads the stored key and prints only the public half', () => {
-    const { privateKey, publicKey: raw } = generateKeyPair();
-    assert.equal(publicKey(fakeSecurity(privateKey).run), raw);
+  test('⌃C and an empty answer are refused', async () => {
+    const cancelled = terminal('abc\u0003');
+    await assert.rejects(askForKey('Key: ', cancelled), /Cancelled/);
+    assert.deepEqual(cancelled.input.modes, [true, false]);
+    await assert.rejects(askForKey('Key: ', terminal('  \r')), /No key was given/);
   });
 
-  test('reading a key that isn\'t there says how to make one', () => {
-    assert.throws(() => readStoredKey(fakeSecurity().run), /node tools\/keys.mjs generate/);
+  test('reads a pipe when standard input isn\'t a terminal, with no prompt', async () => {
+    const output = new PassThrough();
+    let written = '';
+    output.on('data', (chunk) => (written += chunk));
+    assert.equal(await askForKey('Key: ', { input: Readable.from(['abc', 'def\n']), output }), 'abcdef');
+    assert.equal(written, '');
+    await assert.rejects(askForKey('Key: ', { input: Readable.from(['\n']), output }), /No key was given/);
+  });
+
+  test('check says whether a key is the one Brink holds', () => {
+    const { privateKey, publicKey } = generateKeyPair();
+    assert.deepEqual(check(privateKey, publicKey), { publicKey, matches: true });
+    assert.equal(check(privateKey, generateKeyPair().publicKey).matches, false);
+    assert.throws(() => check('not a key', publicKey), /isn't a private key/);
+  });
+});
+
+describe('making a key', () => {
+  const folder = mkdtemp(path.join(os.tmpdir(), 'brink-keys-'));
+  after(async () => rm(await folder, { recursive: true, force: true }));
+
+  test('generate writes the private key to a new file only this user can read, and returns its public key', async () => {
+    const file = path.join(await folder, 'key.txt');
+    const raw = generate(file);
+    assert.equal(rawPublicKey(privateKeyFrom(await readFile(file, 'utf8'))), raw);
+    assert.equal((await stat(file)).mode & 0o777, 0o600);
+  });
+
+  test('generate refuses a file that\'s already there, and changes nothing', async () => {
+    const file = path.join(await folder, 'existing.txt');
+    await writeFile(file, 'kept\n');
+    assert.throws(() => generate(file), /already exists; nothing was written/);
+    assert.equal(await readFile(file, 'utf8'), 'kept\n');
   });
 });

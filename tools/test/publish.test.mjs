@@ -1,7 +1,7 @@
 /**
  * Tests for tools/publish.mjs, publishing small packages made in a temporary folder into a
  * temporary brink-www checkout, with small page templates and a throwaway key made for each test.
- * Nothing here touches the keychain or the real brink-www.
+ * Nothing here asks for a key or touches the real brink-www.
  */
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -342,12 +342,13 @@ describe('publishing', () => {
 
   test('refuses a key that isn\'t the one Brink holds, writing nothing', async () => {
     const setup = await setUp();
-    await assertRefuses(setup, /The keychain's signing key isn't the one Brink holds/, { publicKey: generateKeyPair().publicKey });
-    await assertRefuses(setup, /The keychain has no key/, {
-      readKey: () => {
-        throw new Error('The keychain has no key.');
+    await assertRefuses(setup, /That signing key isn't the one Brink holds/, { publicKey: generateKeyPair().publicKey });
+    await assertRefuses(setup, /Cancelled\. Nothing was published\./, {
+      readKey: async () => {
+        throw new Error('Cancelled.');
       },
     });
+    await assertRefuses(setup, /That isn't a private key/, { readKey: async () => 'not a key' });
   });
 
   test('refuses a folder that isn\'t a brink-www checkout', async () => {

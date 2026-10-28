@@ -111,8 +111,8 @@ node tools/publish.mjs ../brink-www
 
 It checks every package in `plugins/` as the validator does and refuses if any has errors. Then
 it zips each one (`<id>-<version>.zip`, without `test/`), writes `index.json` (each plugin's
-manifest, with its page, download, SHA-256, size and whether it's pulled), signs it with the key
-in the login keychain (`tools/keys.mjs`), checks the signature with the public key Brink holds,
+manifest, with its page, download, SHA-256, size and whether it's pulled), signs it with the
+private key, which it asks for (below), checks the signature with the public key Brink holds,
 and renders the listing and each plugin's page from brink-www's `templates/plugins/`. It writes
 all of it into the checkout's `public/plugins/` and prints what changed. It never commits or
 pushes: review the changes there, then commit and push brink-www, and Cloudflare Pages makes them
@@ -128,9 +128,12 @@ its plugins on its own. brink-www's README describes what's served and how.
   names. They're small, and they're never changed.
 - **A plugin is never taken out by deleting its folder**: publish refuses when a published
   plugin's package is gone. Pull it instead (below); its package stays in `plugins/`.
-- The keychain's key must be the one whose public key Brink holds (`PUBLIC_KEY` in
-  `tools/keys.mjs`); publish checks before it signs. `tools/keys.mjs` describes the key and
-  backing it up.
+- **The signing key is never stored here**, in a keychain or a file. Publish asks for it once
+  everything else has passed, at a prompt that doesn't show it (paste it), or reads it from
+  standard input when that isn't a terminal. It must be the one whose public key
+  Brink holds (`PUBLIC_KEY` in `tools/keys.mjs`); publish checks before it signs, and
+  `node tools/keys.mjs check` checks a key without publishing. `tools/keys.mjs` describes the
+  key and making a new one.
 
 ### Pulling a plugin
 
