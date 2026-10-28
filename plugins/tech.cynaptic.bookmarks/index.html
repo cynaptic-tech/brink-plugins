@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bookmarks</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <header class="toolbar">
+    <div class="search">
+      <span class="glyph search-glyph" aria-hidden="true"></span>
+      <input id="search" type="search" placeholder="Search" aria-label="Search bookmarks" aria-controls="tree"
+        autocomplete="off" spellcheck="false">
+    </div>
+    <button id="new-folder" class="tool" type="button" aria-label="New Folder" title="New Folder (⇧⌘N)">
+      <span class="glyph folder-plus-glyph" aria-hidden="true"></span>
+    </button>
+    <button id="more" class="tool" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More" title="More">
+      <span class="glyph ellipsis-glyph" aria-hidden="true"></span>
+    </button>
+  </header>
+
+  <!-- The bookmarks: an outline of rows, one per visible entry, with the focus on the tree itself
+       and the selected row as its active descendant. Searching shows the matches flat. -->
+  <main id="scroller" class="scroller">
+    <div id="tree" class="tree" role="tree" tabindex="0" aria-label="Bookmarks"></div>
+
+    <div id="empty" class="empty" hidden>
+      <span class="glyph bookmark-glyph" aria-hidden="true"></span>
+      <p class="empty-title">No Bookmarks</p>
+      <p>Drag a link here, or copy one and paste it with ⌘V.</p>
+      <button id="import-button" class="button" type="button">Import Bookmarks…</button>
+    </div>
+    <p id="no-results" class="empty no-results" hidden></p>
+
+    <div id="drop-line" class="drop-line" hidden></div>
+  </main>
+
+  <!-- What just happened (an import, a failed save), for the eye and for screen readers. -->
+  <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
+
+  <!-- The context menu and the toolbar's menu, in the top layer; menu.js closes it as a menu closes. -->
+  <div id="menu" class="menu" popover="manual" role="menu"></div>
+
+  <dialog id="confirm" class="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <h2 id="confirm-title"></h2>
+    <p id="confirm-message"></p>
+    <div class="buttons">
+      <button id="confirm-cancel" class="button" type="button">Cancel</button>
+      <button id="confirm-ok" class="button primary" type="button">Delete</button>
+    </div>
+  </dialog>
+
+  <input id="file" type="file" accept=".html,.htm,text/html" hidden>
+  <!-- Where ⌘V lands when nothing editable has the focus, so the page gets the paste (main.js). -->
+  <textarea id="paste-catcher" class="visually-hidden" tabindex="-1" aria-hidden="true"></textarea>
+</body>
+</html>

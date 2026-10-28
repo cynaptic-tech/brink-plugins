@@ -1,0 +1,20 @@
+<!-- Hand-made and older tools' files: lower-case tags, unquoted attributes, unclosed links,
+     an empty folder without a list, and a comment that holds tags: <DT><A HREF="https://not.a.bookmark/">No</A> -->
+<html><head><title>My links</title></head>
+<body>
+<h1>My links</h1>
+<dl>
+  <dt><a href=https://example.com/unquoted add_date=1600000000>Unquoted &amp tidy
+  <dt><a href='https://example.com/single?a=1&copy=2' ADD_DATE='1600000000000'>Single quotes, milliseconds</a>
+  <dt><h3>Empty folder</h3>
+  <dt><a href="https://example.com/gt" title="a > b">Greater than in an attribute</a>
+  <dt><h3 add_date="1600000000000000">Microseconds</h3>
+  <dl>
+    <dt><a href="https://example.com/nested">  Spread
+       over   lines  </a>
+    <dt><a href="  ">Blank address</a>
+    <dt><a>No address</a>
+  </dl>
+  <dt><a href="example.org/no-scheme">No scheme</a>
+</dl>
+</body></html>

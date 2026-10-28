@@ -1,0 +1,499 @@
+/*
+  The bookmarks' look: Brink's variables for every color and the font, so it follows the theme,
+  with other shades mixed from them. Neutral surfaces, as a Mac sidebar; the accent only for the
+  selection, focus, where a drag will land, and the menu's highlighted item. Icons are SVG files
+  used as masks, so they take the text's color. Brink sets `color-scheme` on the root, so
+  light-dark() picks shadows to suit. The fallbacks are for opening the page outside Brink.
+*/
+
+:root {
+  --text: var(--brink-text, CanvasText);
+  --background: var(--brink-background, Canvas);
+  --accent: var(--brink-accent, AccentColor);
+  --muted: color-mix(in srgb, var(--text) 55%, transparent);
+  --faint: color-mix(in srgb, var(--text) 8%, transparent);
+  --line: color-mix(in srgb, var(--text) 14%, transparent);
+  --raised: color-mix(in srgb, var(--text) 4%, var(--background));
+  --shadow: light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.5));
+  /* Each level of the outline is indented this much more (drag.js reads it for the drop line). */
+  --indent: 16px;
+  --row-height: 24px;
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--text);
+  font: var(--brink-font, 14px system-ui, sans-serif);
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* MARK: - Icons */
+
+.glyph {
+  display: inline-block;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: center / contain no-repeat;
+}
+
+.bookmark-glyph { mask-image: url(icons/bookmark.svg); }
+.chevron-glyph { mask-image: url(icons/chevron.svg); }
+.ellipsis-glyph { mask-image: url(icons/ellipsis.svg); }
+.envelope-glyph { mask-image: url(icons/envelope.svg); }
+.folder-glyph { mask-image: url(icons/folder.svg); }
+.folder-plus-glyph { mask-image: url(icons/folder-plus.svg); }
+.globe-glyph { mask-image: url(icons/globe.svg); }
+.link-glyph { mask-image: url(icons/link.svg); }
+.search-glyph { mask-image: url(icons/search.svg); }
+
+/* MARK: - The toolbar */
+
+.toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 6px 6px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.search {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  margin-right: 4px;
+}
+
+.search .glyph {
+  position: absolute;
+  top: 50%;
+  left: 7px;
+  width: 12px;
+  height: 12px;
+  color: var(--muted);
+  translate: 0 -50%;
+  pointer-events: none;
+}
+
+.search input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 24px;
+  padding: 0 6px 0 24px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: var(--faint);
+  color: var(--text);
+  font: inherit;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search input::placeholder {
+  color: var(--muted);
+}
+
+.search input:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.tool {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  opacity: 0.6;
+}
+
+.tool:hover,
+.tool:focus-visible,
+.tool[aria-expanded="true"] {
+  opacity: 1;
+  background: var(--faint);
+}
+
+/* MARK: - The outline */
+
+/* Positioned, so the rows' offsetTop is from its top, for the drop line. */
+.scroller {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 4px 0 28px;
+  overflow: auto;
+}
+
+.tree {
+  padding: 0 5px;
+}
+
+.tree:focus {
+  outline: none;
+}
+
+/* With nothing selected, the focus still shows, around the tree. */
+.tree:focus-visible:not([aria-activedescendant]):not(:empty) {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: var(--row-height);
+  padding: 0 8px 0 calc(2px + var(--depth, 0) * var(--indent));
+  border-radius: 5px;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.disclosure {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--muted);
+}
+
+.disclosure .glyph {
+  width: 11px;
+  height: 11px;
+  transition: rotate 0.12s ease-out;
+}
+
+.row[aria-expanded="true"] .disclosure .glyph {
+  rotate: 90deg;
+}
+
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 4px;
+  color: var(--muted);
+}
+
+.icon img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  border-radius: 3px;
+}
+
+.folder .icon {
+  color: color-mix(in srgb, var(--text) 70%, transparent);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.title.placeholder {
+  color: var(--muted);
+}
+
+/* Where a search result is: its folders, dimmed. */
+.path {
+  flex: 0 1 auto;
+  max-width: 45%;
+  margin-left: 8px;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.86em;
+  text-overflow: ellipsis;
+}
+
+.row.selected {
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+}
+
+/* The selection is in the accent while the outline has the focus, as on the Mac. */
+.tree:focus-within .row.selected {
+  background: var(--accent);
+  color: white;
+}
+
+.tree:focus-within .row.selected :is(.disclosure, .icon, .path, .title.placeholder) {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.row.dragging {
+  opacity: 0.45;
+}
+
+.row.drop-into {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.editor {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  height: 20px;
+  margin: 0 0 0 -4px;
+  padding: 0 3px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.editor:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 0;
+}
+
+/* Where a drag will land: a line between rows, with a ring at its start. */
+.drop-line {
+  position: absolute;
+  height: 2px;
+  margin-top: -1px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.drop-line::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -6px;
+  width: 4px;
+  height: 4px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--background);
+}
+
+.drop-line[hidden] {
+  display: none;
+}
+
+/* MARK: - Empty and no results */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  box-sizing: border-box;
+  min-height: 75%;
+  margin: 0;
+  padding: 16px 20px;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty[hidden] {
+  display: none;
+}
+
+.empty p {
+  max-width: 22em;
+  margin: 0;
+}
+
+.empty .glyph {
+  width: 30px;
+  height: 30px;
+  margin-bottom: 6px;
+  opacity: 0.7;
+}
+
+.empty .empty-title {
+  color: var(--text);
+  font-size: 1.1em;
+  font-weight: 600;
+}
+
+.empty .button {
+  margin-top: 12px;
+}
+
+.no-results {
+  min-height: 40%;
+}
+
+/* MARK: - Buttons, the notice, the menu and the dialog */
+
+.button {
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: light-dark(var(--background), color-mix(in srgb, var(--text) 16%, var(--background)));
+  color: var(--text);
+  font: inherit;
+  box-shadow: 0 0.5px 1px light-dark(rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0.3));
+}
+
+.button.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: white;
+}
+
+.notice {
+  position: fixed;
+  right: 10px;
+  bottom: 10px;
+  left: 10px;
+  margin: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  box-shadow: 0 6px 20px var(--shadow);
+  font-size: 0.92em;
+  text-align: center;
+}
+
+.notice[hidden] {
+  display: none;
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  min-width: 190px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 5px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text);
+  font: var(--brink-font, 14px system-ui, sans-serif);
+  box-shadow: 0 8px 28px var(--shadow);
+}
+
+/* Only while open: the popover is display: none otherwise. */
+.menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu [role="menuitem"] {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu [role="menuitem"]:focus {
+  outline: none;
+  background: var(--accent);
+  color: white;
+}
+
+.menu [role="menuitem"][aria-disabled="true"] {
+  color: var(--muted);
+  background: transparent;
+}
+
+.menu .shortcut {
+  color: var(--muted);
+}
+
+.menu [role="menuitem"]:focus .shortcut {
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.menu [role="separator"] {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--line);
+}
+
+.confirm {
+  box-sizing: border-box;
+  width: min(300px, calc(100vw - 32px));
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--raised);
+  color: var(--text);
+  font: var(--brink-font, 14px system-ui, sans-serif);
+  box-shadow: 0 12px 36px var(--shadow);
+}
+
+.confirm::backdrop {
+  background: light-dark(rgba(0, 0, 0, 0.08), rgba(0, 0, 0, 0.3));
+}
+
+.confirm h2 {
+  margin: 0 0 6px;
+  font-size: 1em;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.confirm p {
+  margin: 0 0 16px;
+  color: color-mix(in srgb, var(--text) 75%, transparent);
+}
+
+.buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* For the paste catcher (main.js) and words only screen readers need: in the page, never seen. */
+.visually-hidden {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  opacity: 0;
+  white-space: nowrap;
+}

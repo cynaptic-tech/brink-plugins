@@ -1,0 +1,13 @@
+{
+  "id": "tech.cynaptic.bookmarks",
+  "name": "Bookmarks",
+  "version": "1.0.0",
+  "summary": "Bookmarked sites and links in folders, each tab with its own, searchable, and imported from or exported to any browser.",
+  "author": "Cynaptic",
+  "symbol": "bookmark",
+  "entry": "index.html",
+  "brinkAPI": 1,
+  "minimumBrink": "0.2.0",
+  "network": true,
+  "ageRating": "4+"
+}
