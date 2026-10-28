@@ -31,6 +31,12 @@ Before review, a plugin passes `node tools/validate.mjs` with no errors (CI runs
 tests pass with `node --test`. The validator catches some of the rules above; review reads the
 code for the rest.
 
+## Updates
+
+Every update raises the plugin's `version` in manifest.json: a published version never changes,
+and publishing refuses to change one. Brink updates installed plugins on its own once an update
+is published (README › "Publishing").
+
 ## Laying out a plugin
 
 See [README.md](README.md) › "A plugin's layout" and [docs/api.md](docs/api.md). In short: a
@@ -43,4 +49,4 @@ If a plugin does something it shouldn't, or shows content that doesn't belong in
 **Report Plugin…** in Brink (Settings › Plugins, or the plugin tab's menu) writes the email for
 you, or write to [brinkbar-support@cynaptic.tech](mailto:brinkbar-support@cynaptic.tech) with
 the plugin's name and version and what you saw. A plugin can be pulled: Brink then turns it off
-everywhere and says why.
+everywhere and says why (README › "Pulling a plugin").

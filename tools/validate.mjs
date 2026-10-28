@@ -364,8 +364,9 @@ function isBareSpecifier(specifier) {
 
 /**
  * Checks the package in `dir`. With `folderName`, the manifest's ID must equal it. Returns the
- * manifest (or null), and the errors and warnings, each `{ file, line?, message }` with `file`
- * relative to the package.
+ * manifest (or null); the errors and warnings, each `{ file, line?, message }` with `file`
+ * relative to the package; and the files it checked, `{ path, size }`, which are what a published
+ * zip holds.
  */
 export async function checkPackage(dir, { folderName } = {}) {
   const errors = [];
@@ -431,7 +432,7 @@ export async function checkPackage(dir, { folderName } = {}) {
     }
   }
 
-  return { manifest, errors, warnings };
+  return { manifest, errors, warnings, files };
 }
 
 /**

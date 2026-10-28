@@ -20,7 +20,9 @@ plugins only from this repository's published index, signed by Cynaptic.
 | `CONTRIBUTING.md` | The rules every plugin is reviewed against |
 | `tools/validate.mjs` | Checks packages against the manifest format and the review rules |
 | `tools/serve.mjs`, `harness/` | A local server and page for trying a plugin in a browser |
+| `tools/publish.mjs` | Publishes the plugins into a brink-www checkout, for brinkbar.com (maintainers only) |
 | `tools/keys.mjs` | Manages the key that signs the published index (maintainers only) |
+| `pulled.json` | The plugins that are pulled, and why |
 
 Everything runs on [Node.js](https://nodejs.org/) 22 or later, with no dependencies and no
 build step: there's nothing to install.
@@ -97,6 +99,54 @@ request and push to `main`.
 
 A plugin's tests live in its `test/` folder, run with `node --test`, and use nothing outside
 Node: no packages to install.
+
+## Publishing
+
+Maintainers only. Brink reads the plugins from brinkbar.com, whose site is Cynaptic's brink-www
+repository. With a checkout of it beside this one:
+
+```sh
+node tools/publish.mjs ../brink-www
+```
+
+It checks every package in `plugins/` as the validator does and refuses if any has errors. Then
+it zips each one (`<id>-<version>.zip`, without `test/`), writes `index.json` (each plugin's
+manifest, with its page, download, SHA-256, size and whether it's pulled), signs it with the key
+in the login keychain (`tools/keys.mjs`), checks the signature with the public key Brink holds,
+and renders the listing and each plugin's page from brink-www's `templates/plugins/`. It writes
+all of it into the checkout's `public/plugins/` and prints what changed. It never commits or
+pushes: review the changes there, then commit and push brink-www, and Cloudflare Pages makes them
+live. Brink sees them at its next check (at launch, every 24 hours, or **Check Now**) and updates
+its plugins on its own. brink-www's README describes what's served and how.
+
+- **A published version never changes.** The same files always make the same zip, so publishing
+  again with nothing changed changes nothing. Change a plugin's files and its version must go up
+  (`version` in its manifest.json): publish refuses to replace a published zip with different
+  files, or to publish a lower version.
+- **Old versions' zips stay** in brink-www. The index names only each plugin's current version,
+  but a Brink still holding an older index (it keeps the last good one) can download what that
+  names. They're small, and they're never changed.
+- **A plugin is never taken out by deleting its folder**: publish refuses when a published
+  plugin's package is gone. Pull it instead (below); its package stays in `plugins/`.
+- The keychain's key must be the one whose public key Brink holds (`PUBLIC_KEY` in
+  `tools/keys.mjs`); publish checks before it signs. `tools/keys.mjs` describes the key and
+  backing it up.
+
+### Pulling a plugin
+
+A plugin that does something it shouldn't is pulled: at its next check, every Brink turns it off,
+says why in its tabs, and deletes its files (its data stays until it's removed). List it in
+`pulled.json`, with the reason as a sentence Brink shows, then publish:
+
+```json
+{
+  "com.example.weather": "It sent the locations you added to a server of its own."
+}
+```
+
+The index keeps the plugin, with `"pulled": { "reason": "…" }`, and the listing and its page on
+brinkbar.com say it's pulled. To put it back (usually with a fixed, higher version), take its
+line out and publish again.
 
 ## Contributing
 

@@ -20,6 +20,8 @@ import { pathToFileURL } from 'node:url';
 
 export const KEYCHAIN_SERVICE = 'brinkbar-plugin-index';
 export const KEYCHAIN_ACCOUNT = 'cynaptic-tech';
+/** The public key Brink holds (raw, base64). Publishing signs only with the private key that matches it. */
+export const PUBLIC_KEY = 'Dia83/PR02rcDFgXMl7J7smfJwPnk1xpD1qXoklK9hs=';
 
 // MARK: - Keys
 
