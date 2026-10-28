@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clock</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <!-- The clock. Nothing here is a live region: a clock read aloud every second would be noise. -->
+  <main id="clock" class="clock digital-look" aria-label="Clock">
+    <div class="face">
+      <time id="digital" class="digital"><span id="digits"></span><span id="period" class="period"></span></time>
+      <!-- The widest time this look shows, measured to size the digits; never seen. -->
+      <span id="measure" class="digital measure" aria-hidden="true">
+        <span id="measure-digits"></span><span id="measure-period" class="period"></span>
+      </span>
+
+      <svg id="analog" class="analog" viewBox="-100 -100 200 200" role="img" aria-label="">
+        <circle class="dial" r="96"></circle>
+        <g id="ticks"></g>
+        <g id="numerals" class="numerals"></g>
+        <text id="analog-period" class="analog-period" x="0" y="40"></text>
+        <g id="hour-hand" class="hand hour-hand"><line x1="0" y1="8" x2="0" y2="-46"></line></g>
+        <g id="minute-hand" class="hand minute-hand"><line x1="0" y1="10" x2="0" y2="-74"></line></g>
+        <circle class="hub" r="5"></circle>
+        <g id="second-hand" class="second-hand"><line x1="0" y1="16" x2="0" y2="-82"></line><circle r="3"></circle></g>
+      </svg>
+    </div>
+    <p id="relation" class="relation" hidden></p>
+  </main>
+
+  <button id="gear" class="gear" type="button" popovertarget="settings" aria-expanded="false"
+    aria-label="Clock settings" title="Clock settings">
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <g class="teeth">
+        <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6"></rect>
+        <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(45 8 8)"></rect>
+        <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(90 8 8)"></rect>
+        <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(135 8 8)"></rect>
+        <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(180 8 8)"></rect>
+        <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(225 8 8)"></rect>
+        <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(270 8 8)"></rect>
+        <rect x="6.75" y="0.75" width="2.5" height="3.5" rx="0.6" transform="rotate(315 8 8)"></rect>
+      </g>
+      <circle class="ring" cx="8" cy="8" r="3.9"></circle>
+    </svg>
+  </button>
+
+  <!-- The settings: this tab's look and time zone. A popover, so Escape and clicking outside close it. -->
+  <div id="settings" class="settings" popover role="dialog" aria-label="Clock settings">
+    <fieldset>
+      <legend>Look</legend>
+      <div class="segmented">
+        <label><input type="radio" name="look" value="digital"><span>Digital</span></label>
+        <label><input type="radio" name="look" value="analog"><span>Analog</span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Hours</legend>
+      <div class="segmented">
+        <label><input type="radio" name="hours" value="12"><span>12-hour</span></label>
+        <label><input type="radio" name="hours" value="24"><span>24-hour</span></label>
+      </div>
+    </fieldset>
+
+    <label class="check"><input id="seconds" type="checkbox"> Show seconds</label>
+
+    <div class="zone-picker">
+      <label class="legend" for="zone-search">Time zone</label>
+      <input id="zone-search" type="search" role="combobox" aria-autocomplete="list" aria-expanded="true"
+        aria-controls="zone-list" placeholder="Search cities" autocomplete="off" spellcheck="false">
+      <ul id="zone-list" class="zone-list" role="listbox" aria-label="Time zones"></ul>
+    </div>
+  </div>
+</body>
+</html>

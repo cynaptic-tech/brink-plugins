@@ -1,0 +1,13 @@
+{
+  "id": "tech.cynaptic.clock",
+  "name": "Clock",
+  "version": "1.0.0",
+  "summary": "The current time, digital or analog, in this Mac's time zone or any city's.",
+  "author": "Cynaptic",
+  "symbol": "clock",
+  "entry": "index.html",
+  "brinkAPI": 1,
+  "minimumBrink": "0.2.0",
+  "network": false,
+  "ageRating": "4+"
+}
