@@ -102,7 +102,7 @@ Brink sends this policy with every page of a plugin:
 
 ```
 default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';
-img-src 'self' * data: blob:; media-src 'self' * data: blob:; font-src 'self' data:;
+img-src 'self' https: data: blob:; media-src 'self' https: data: blob:; font-src 'self' data:;
 connect-src 'self'; worker-src 'self'; frame-src 'none'; object-src 'none';
 base-uri 'none'; form-action 'none'
 ```
@@ -115,8 +115,9 @@ What it means for a plugin:
 - **Styles from the package**, plus `<style>` elements and `style` attributes.
 - **No network calls of its own.** `fetch` and `XMLHttpRequest` reach only the package's own
   files. For anything else, use [`brink.fetch`](#brinkfetch).
-- **Images and media from anywhere**, so `<img src="https://…">` and favicons work. Fonts come
-  from the package.
+- **Images and media from any site over https**, so `<img src="https://…">` and favicons work.
+  Over plain `http:` they don't load: Brink fetches nothing over http. Fonts come from the
+  package.
 - **No frames, plugins or form posts.** Handle a form's `submit` event in script and call
   `preventDefault()`.
 - **Workers** load from the package.
@@ -195,7 +196,7 @@ fails rejects with an [error](#errors) whose `code` says why.
 | [`brink.tab.setStatus(text)`](#brinktab) | The tab's status line |
 | [`brink.tab.setBusy(text)`](#brinktab) | Makes closing the tab, or quitting, ask first, with this text |
 | [`brink.storage.synced`, `brink.storage.local`](#brinkstorage) | `get`, `set`, `remove`, `keys`: the plugin's data, as JSON |
-| [`brink.fetch(url, options)`](#brinkfetch) | An HTTP(S) request made by Brink, without the browser's cross-site limits |
+| [`brink.fetch(url, options)`](#brinkfetch) | An HTTPS request made by Brink, without the browser's cross-site limits |
 | [`brink.alert({ title, message })`](#brinkalert) | Brink's pop-up, in front of other apps until dismissed |
 | [`brink.open(url)`](#brinkopen) | Opens a URL, as a link does |
 | [`brink.on(event, handler)`](#brinkon) | `show`, `hide`, `focus`, `theme` and `storage` events |
@@ -303,8 +304,8 @@ for (const key of await brink.storage.local.keys('article/')) { /* … */ }
 
 ### `brink.fetch`
 
-`brink.fetch(url, options)` makes an HTTP or HTTPS request from Brink, so a plugin can read any
-site, without the browser's cross-site limits. The manifest must have `"network": true`.
+`brink.fetch(url, options)` makes an HTTPS request from Brink, so a plugin can read any site,
+without the browser's cross-site limits. The manifest must have `"network": true`.
 
 `options` (all optional):
 
@@ -327,7 +328,9 @@ It resolves to:
 
 The rules:
 
-- Only `http` and `https` URLs, without a user name or password in them.
+- Only `https` URLs, without a user name or password in them. Brink fetches nothing over plain
+  http: an `http:` URL is refused (`not-allowed`), and so is a redirect to one. A plugin that
+  has an http address from the user can try the same address with `https:`.
 - Redirects are followed, up to 10, each checked like the first. A `303`, or a `301` or `302`
   after a POST, continues as a GET.
 - Brink sets `User-Agent: Brink/<version> (<plugin id>)`, and accepts compressed responses.
@@ -395,7 +398,7 @@ A call that fails rejects with an `Error` whose `code` is one of:
 |---|---|
 | `invalid` | The arguments are wrong: a missing title, a key that isn't a string, a value that isn't JSON. |
 | `too-large` | Over a limit: a tab state over 4 KB, a value over 256 KB, storage over 20 MB, a response over 5 MB. |
-| `not-allowed` | The rules refuse it: `brink.fetch` without `"network": true`, a local address, a header that can't be set, a URL Brink won't open. |
+| `not-allowed` | The rules refuse it: `brink.fetch` without `"network": true`, an `http:` URL or a redirect to one, a local address, a header that can't be set, a URL Brink won't open. |
 | `timeout` | `brink.fetch` took longer than 30 seconds. |
 | `network` | `brink.fetch` failed: no connection, a name that doesn't resolve, a TLS error, too many redirects. |
 

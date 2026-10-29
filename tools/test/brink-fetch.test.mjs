@@ -1,6 +1,7 @@
 /**
  * Tests for tools/lib/brink-fetch.mjs: `brink.fetch`'s rules, and requests made to a local test
- * server (allowed here by replacing the local-address check, which the real one refuses).
+ * server (allowed here by replacing the local-address check and allowing http, both of which the
+ * real one refuses).
  */
 import assert from 'node:assert/strict';
 import http from 'node:http';
@@ -80,21 +81,23 @@ describe('checking a call', () => {
     refusedWith('not-allowed', /"network": true/, 'https://example.com/', undefined, {});
   });
 
-  test('only full http and https URLs', () => {
+  test('only full https URLs', () => {
     refusedWith('invalid', /full URL/, '/feed.xml');
     refusedWith('invalid', /must be a string/, 42);
-    refusedWith('not-allowed', /http and https/, 'ftp://example.com/');
-    refusedWith('not-allowed', /http and https/, 'file:///etc/hosts');
+    refusedWith('not-allowed', /only goes to https URLs, not http:/, 'http://example.com/feed.xml');
+    refusedWith('not-allowed', /only goes to https URLs, not http:/, 'HTTP://example.com/');
+    refusedWith('not-allowed', /only goes to https URLs, not ftp:/, 'ftp://example.com/');
+    refusedWith('not-allowed', /only goes to https URLs/, 'file:///etc/hosts');
     refusedWith('not-allowed', /user name or password/, 'https://me:secret@example.com/');
   });
 
   test('no local network', () => {
-    refusedWith('not-allowed', /local network/, 'http://127.0.0.1:8080/');
-    refusedWith('not-allowed', /local network/, 'http://[::1]/');
-    refusedWith('not-allowed', /local network/, 'http://2130706433/'); // 127.0.0.1, written as a number
-    refusedWith('not-allowed', /local network/, 'http://192.168.1.1/');
-    refusedWith('not-allowed', /local network/, 'http://localhost:3000/');
-    refusedWith('not-allowed', /local network/, 'http://printer.local/');
+    refusedWith('not-allowed', /local network/, 'https://127.0.0.1:8080/');
+    refusedWith('not-allowed', /local network/, 'https://[::1]/');
+    refusedWith('not-allowed', /local network/, 'https://2130706433/'); // 127.0.0.1, written as a number
+    refusedWith('not-allowed', /local network/, 'https://192.168.1.1/');
+    refusedWith('not-allowed', /local network/, 'https://localhost:3000/');
+    refusedWith('not-allowed', /local network/, 'https://printer.local/');
   });
 
   test('only GET, HEAD and POST', () => {
@@ -126,8 +129,8 @@ describe('making requests', () => {
   let server;
   let base;
   const received = [];
-  const context = { network: true, isRefusedAddress: () => false };
-  const options = { isRefusedAddress: () => false, pluginId: 'com.example.test', brinkVersion: '0.2.0' };
+  const context = { network: true, isRefusedAddress: () => false, allowsHTTP: true };
+  const options = { isRefusedAddress: () => false, allowsHTTP: true, pluginId: 'com.example.test', brinkVersion: '0.2.0' };
 
   before(async () => {
     server = http.createServer((req, res) => {
@@ -169,6 +172,9 @@ describe('making requests', () => {
         return res.end();
       case '/to-localhost':
         res.writeHead(302, { Location: `http://localhost:${server.address().port}/text` });
+        return res.end();
+      case '/to-plain':
+        res.writeHead(301, { Location: `http://127.0.0.1:${server.address().port}/text` });
         return res.end();
       case '/echo':
         res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -246,6 +252,15 @@ describe('making requests', () => {
 
   test('a redirect into the local network is refused', async () => {
     await assert.rejects(fetchFrom('/to-localhost'), { code: 'not-allowed', message: /local network/ });
+  });
+
+  test('a redirect to http is refused', async () => {
+    // As Brink refuses it: the first request is checked before it's made (checkFetchRequest), and
+    // the server's own address is http only because it's a test's.
+    const request = { url: new URL(`${base}/to-plain`), method: 'GET', headers: {}, body: null, responseType: 'text' };
+    await assert.rejects(performFetch(request, { ...options, allowsHTTP: false }), {
+      code: 'not-allowed', message: /redirected to http:\/\/127\.0\.0\.1:\d+\/text, and brink\.fetch only goes to https URLs/,
+    });
   });
 
   test('a response over the limit fails', async () => {

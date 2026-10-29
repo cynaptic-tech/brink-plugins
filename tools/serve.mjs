@@ -36,7 +36,8 @@ const MAX_ENDPOINT_BODY = FETCH_LIMITS.maxRequestBytes * 2 + 64 * 1024;
 
 /**
  * An HTTP server for the package in `packageDir` (not yet listening). `log` gets a line for each
- * `brink.fetch`; `fetchOptions` go to `performFetch` (tests use them to allow a local server).
+ * `brink.fetch`; `fetchOptions` go to `checkFetchRequest` and `performFetch` (tests use them to
+ * allow a local http server).
  */
 export function createHarnessServer({ packageDir, harnessDir = defaultHarnessDir, log = () => {}, fetchOptions = {} }) {
   const limiter = createLimiter(FETCH_LIMITS.maxConcurrent);
@@ -162,6 +163,7 @@ export function createHarnessServer({ packageDir, harnessDir = defaultHarnessDir
       const request = checkFetchRequest(call?.url, call?.options, {
         network: manifest.network,
         isRefusedAddress: fetchOptions.isRefusedAddress,
+        allowsHTTP: fetchOptions.allowsHTTP,
       });
       method = request.method;
       const response = await limiter.run(() => performFetch(request, { pluginId: manifest.id, ...fetchOptions }));

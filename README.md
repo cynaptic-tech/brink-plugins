@@ -59,8 +59,8 @@ Then open <http://127.0.0.1:8040/>. (`--port` picks another port.) The server:
   wouldn't serve (`test/`, hidden files, other file types);
 - puts a stand-in for `window.brink` (`harness/brink-stub.js`) first in every page, as Brink
   injects the real one before the page's scripts run;
-- makes `brink.fetch` requests with Brink's rules (methods, headers, size and time limits, no
-  local network).
+- makes `brink.fetch` requests with Brink's rules (https only, methods, headers, size and time
+  limits, no local network).
 
 The harness page shows the plugin in a frame you can resize, with:
 
@@ -92,10 +92,11 @@ node --test                          # every test: the tools' and each plugin's
 
 `npm run validate`, `npm test` and `npm run serve -- <folder>` do the same. The validator checks
 the manifest's fields, that every script, module and stylesheet comes from the package, the
-file types and the 2 MB size limit, that source isn't minified, and that a plugin calling
-`brink.fetch` declares `"network": true`. It prints what's wrong and exits with 1 if anything
-is; warnings point at things review will ask about. GitHub Actions runs both on every pull
-request and push to `main`.
+file types and the 2 MB size limit, that source isn't minified, that a plugin calling
+`brink.fetch` declares `"network": true`, and that nothing asks for plain http, which Brink
+refuses (`brink.fetch("http://…")`, an `<img>`'s source, a CSS `url()`). It prints what's wrong
+and exits with 1 if anything is; warnings point at things review will ask about. GitHub Actions
+runs both on every pull request and push to `main`.
 
 A plugin's tests live in its `test/` folder, run with `node --test`, and use nothing outside
 Node: no packages to install.

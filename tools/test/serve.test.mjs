@@ -150,7 +150,7 @@ describe('brink.fetch through the server', () => {
     });
     await new Promise((resolve) => site.listen(0, '127.0.0.1', resolve));
     siteURL = `http://127.0.0.1:${site.address().port}/`;
-    ({ base, stop } = await start(await makePackage('networked', true), { isRefusedAddress: () => false }));
+    ({ base, stop } = await start(await makePackage('networked', true), { isRefusedAddress: () => false, allowsHTTP: true }));
   });
   after(async () => {
     await stop();
@@ -178,6 +178,20 @@ describe('brink.fetch through the server', () => {
     })).json();
     assert.equal(answer.ok, false);
     assert.equal(answer.error.code, 'not-allowed');
+  });
+
+  test('http is refused, as Brink refuses it', async () => {
+    const strict = await start(path.join(temporary, 'networked'), { isRefusedAddress: () => false });
+    try {
+      const answer = await (await fetch(`${strict.base}/__brink/fetch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Origin: strict.base },
+        body: JSON.stringify({ url: siteURL }),
+      })).json();
+      assert.deepEqual(answer, { ok: false, error: { code: 'not-allowed', message: 'brink.fetch only goes to https URLs, not http:' } });
+    } finally {
+      await strict.stop();
+    }
   });
 });
 

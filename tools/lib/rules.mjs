@@ -39,14 +39,15 @@ export const SUMMARY_LIMIT = 160;
 /**
  * The Content Security Policy Brink sends with every page of a plugin. Scripts and styles come
  * only from the package, `fetch` reaches only the package (`brink.fetch` is for the network),
- * images and media can come from anywhere, and there are no frames, plugins or form posts.
+ * images and media can come from any site over https (never plain http), and there are no
+ * frames, plugins or form posts.
  */
 export const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' * data: blob:",
-  "media-src 'self' * data: blob:",
+  "img-src 'self' https: data: blob:",
+  "media-src 'self' https: data: blob:",
   "font-src 'self' data:",
   "connect-src 'self'",
   "worker-src 'self'",

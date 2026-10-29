@@ -2,8 +2,8 @@
 /**
  * Checks plugin packages against Brink's manifest format and the repository's review rules
  * (docs/api.md, CONTRIBUTING.md): the manifest's fields, that no code comes from outside the
- * package, the file types and size a package may have, and that its source isn't minified. CI
- * runs it on every pull request.
+ * package, the file types and size a package may have, that its source isn't minified, and that
+ * it asks for nothing over plain http, which Brink refuses. CI runs it on every pull request.
  *
  * Usage:
  *   node tools/validate.mjs                every package in plugins/
@@ -41,6 +41,11 @@ const SYMBOL_PATTERN = /^[a-z0-9]+(\.[a-z0-9]+)*$/;
 /** The file types whose text the validator reads. */
 const SOURCE_TYPES = new Set(['html', 'js', 'mjs', 'css']);
 const SCRIPT_TYPES = new Set(['js', 'mjs']);
+/** Elements whose `src`, `srcset` or `poster` loads an image or media, which Brink's CSP takes only over https. */
+const MEDIA_TAGS = new Set(['img', 'audio', 'video', 'source', 'track']);
+/** A URL over plain http, by itself or in a `srcset`'s list. */
+const PLAIN_HTTP = /(?:^|[\s,])http:\/\//i;
+const NO_PLAIN_HTTP = 'Brink fetches nothing over plain http: use https.';
 
 // MARK: - The manifest
 
@@ -311,20 +316,31 @@ function isExecutableScriptType(type) {
     /javascript|ecmascript|jscript|livescript/.test(value);
 }
 
-/** The `@import`s in a stylesheet, and the URLs in its `@font-face` rules, with their lines. */
+/**
+ * The `@import`s in a stylesheet, the URLs in its `@font-face` rules, and the other URLs in it
+ * (`url()`s for images), with their lines.
+ */
 export function findStylesheetReferences(css) {
   const text = css.replace(/\/\*[\s\S]*?\*\//g, (comment) => comment.replace(/[^\n]/g, ' '));
+  const blank = (match) => match.replace(/[^\n]/g, ' ');
   const imports = [];
-  for (const match of text.matchAll(/@import\s+(?:url\(\s*(["']?)([^"')]+)\1\s*\)|(["'])([^"']+)\3)/gi)) {
+  const importPattern = /@import\s+(?:url\(\s*(["']?)([^"')]+)\1\s*\)|(["'])([^"']+)\3)/gi;
+  for (const match of text.matchAll(importPattern)) {
     imports.push({ reference: (match[2] ?? match[4]).trim(), line: lineAt(text, match.index) });
   }
   const fonts = [];
-  for (const block of text.matchAll(/@font-face\s*\{[^}]*\}/gi)) {
+  const fontPattern = /@font-face\s*\{[^}]*\}/gi;
+  for (const block of text.matchAll(fontPattern)) {
     for (const match of block[0].matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi)) {
       fonts.push({ reference: match[2].trim(), line: lineAt(text, block.index + match.index) });
     }
   }
-  return { imports, fonts };
+  const images = [];
+  const rest = text.replace(importPattern, blank).replace(fontPattern, blank);
+  for (const match of rest.matchAll(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi)) {
+    images.push({ reference: match[2].trim(), line: lineAt(rest, match.index) });
+  }
+  return { imports, fonts, images };
 }
 
 /**
@@ -408,7 +424,11 @@ export async function checkPackage(dir, { folderName } = {}) {
     if (SCRIPT_TYPES.has(extension)) checkScript(file.path, text, exists, error, warn);
     if (extension !== 'css') {
       const code = extension === 'html' ? text : blankComments(text);
-      for (const match of code.matchAll(/\bbrink\s*\.\s*fetch\b/g)) fetchCalls.push({ file: file.path, line: lineAt(code, match.index) });
+      for (const match of code.matchAll(/\bbrink\s*\.\s*fetch\b(\s*\(\s*["'`]http:\/\/)?/g)) {
+        const line = lineAt(code, match.index);
+        fetchCalls.push({ file: file.path, line });
+        if (match[1]) error(file.path, `calls brink.fetch with an http URL, which Brink refuses. ${NO_PLAIN_HTTP}`, line);
+      }
     }
   }
 
@@ -513,15 +533,28 @@ function checkHTML(file, text, exists, error) {
     if (tag.name === 'iframe' || tag.name === 'frame' || tag.name === 'object' || tag.name === 'embed') {
       error(file, `has an <${tag.name}>, which Brink's Content Security Policy blocks.`, tag.line);
     }
+    if (MEDIA_TAGS.has(tag.name)) {
+      for (const name of ['src', 'srcset', 'poster']) {
+        if (PLAIN_HTTP.test(tag.attributes.get(name) ?? '')) {
+          error(file, `<${tag.name} ${name}="http://…"> won't load: Brink's Content Security Policy takes images and media ` +
+            `only over https. ${NO_PLAIN_HTTP}`, tag.line);
+        }
+      }
+    }
   }
 }
 
 function checkCSS(file, text, exists, error) {
-  const { imports, fonts } = findStylesheetReferences(text);
+  const { imports, fonts, images } = findStylesheetReferences(text);
   for (const { reference, line } of imports) checkReference(file, line, reference, '@import', exists, error);
   for (const { reference, line } of fonts) {
     if (reference.startsWith('data:')) continue;
     checkReference(file, line, reference, '@font-face', exists, error);
+  }
+  for (const { reference, line } of images) {
+    if (PLAIN_HTTP.test(reference)) {
+      error(file, `url(${reference}) won't load: Brink's Content Security Policy takes images only over https. ${NO_PLAIN_HTTP}`, line);
+    }
   }
 }
 

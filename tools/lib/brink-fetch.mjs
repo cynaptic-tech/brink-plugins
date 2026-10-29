@@ -3,7 +3,8 @@
  * makes these requests natively; this does the same in Node, so a plugin meets the same limits
  * in the harness as in Brink (docs/api.md › "brink.fetch").
  *
- * - GET, HEAD and POST; http and https only; at most 10 redirects, each checked like the first.
+ * - GET, HEAD and POST; https only, as Brink fetches nothing over plain http (an http URL, or a
+ *   redirect to one, is refused); at most 10 redirects, each checked like the first.
  * - Only the request headers `Accept`, `If-None-Match`, `If-Modified-Since` and `Content-Type`;
  *   the User-Agent is `Brink/<version> (<plugin id>)`.
  * - No cookies, credentials or cache: every request stands alone.
@@ -41,7 +42,7 @@ const RESPONSE_TYPES = ['text', 'base64'];
 /**
  * Why `brink.fetch` failed. `code` is one of:
  * - `invalid`: the call's arguments are wrong;
- * - `not-allowed`: the rules refuse it (no `network: true`, a local address, a scheme);
+ * - `not-allowed`: the rules refuse it (no `network: true`, a local address, http or another scheme);
  * - `timeout`: it took longer than 30 seconds;
  * - `too-large`: the response is over 5 MB;
  * - `network`: the request failed (no connection, a name that doesn't resolve, TLS).
@@ -106,11 +107,12 @@ export function isLocalHostname(hostname) {
 
 /**
  * Checks a URL a request is about to go to (the first, or one a redirect leads to). Throws a
- * `BrinkFetchError` if the rules refuse it.
+ * `BrinkFetchError` if the rules refuse it. `allowsHTTP` lets http through, for tests' local
+ * servers only: Brink never does.
  */
-export function checkDestination(url, { isRefusedAddress = isLocalAddress } = {}) {
-  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new BrinkFetchError('not-allowed', `brink.fetch only goes to http and https URLs, not ${url.protocol}`);
+export function checkDestination(url, { isRefusedAddress = isLocalAddress, allowsHTTP = false } = {}) {
+  if (url.protocol !== 'https:' && !(allowsHTTP && url.protocol === 'http:')) {
+    throw new BrinkFetchError('not-allowed', `brink.fetch only goes to https URLs, not ${url.protocol}`);
   }
   if (url.username !== '' || url.password !== '') {
     throw new BrinkFetchError('not-allowed', 'brink.fetch doesn\'t take URLs with a user name or password.');
@@ -151,9 +153,10 @@ function guardedLookup(isRefusedAddress) {
 /**
  * Checks a plugin's `brink.fetch(url, options)` call and returns the request to make:
  * `{ url, method, headers, body, responseType }`. Throws a `BrinkFetchError` when the call is
- * wrong or not allowed. `network` is the manifest's flag.
+ * wrong or not allowed. `network` is the manifest's flag; `isRefusedAddress` and `allowsHTTP`
+ * replace the defaults (tests use them, to reach a local http server).
  */
-export function checkFetchRequest(url, options, { network, isRefusedAddress } = {}) {
+export function checkFetchRequest(url, options, { network, isRefusedAddress, allowsHTTP } = {}) {
   if (network !== true) {
     throw new BrinkFetchError('not-allowed', 'brink.fetch needs "network": true in the plugin\'s manifest.json.');
   }
@@ -164,7 +167,7 @@ export function checkFetchRequest(url, options, { network, isRefusedAddress } = 
   } catch {
     throw new BrinkFetchError('invalid', `brink.fetch needs a full URL, like "https://example.com/feed.xml", not "${url}".`);
   }
-  checkDestination(parsed, { isRefusedAddress });
+  checkDestination(parsed, { isRefusedAddress, allowsHTTP });
 
   const given = options ?? {};
   if (typeof given !== 'object' || Array.isArray(given)) {
@@ -226,12 +229,13 @@ export function checkFetchRequest(url, options, { network, isRefusedAddress } = 
  * none), or base64 when `responseType` is "base64"; `redirects` lists each redirect followed,
  * `{ status, url }`, `url` being where it led.
  *
- * `options`: `pluginId` and `brinkVersion` for the User-Agent; `limits` and `isRefusedAddress`
- * replace the defaults (tests use them).
+ * `options`: `pluginId` and `brinkVersion` for the User-Agent; `limits`, `isRefusedAddress` and
+ * `allowsHTTP` replace the defaults (tests use them).
  */
 export async function performFetch(request, options = {}) {
   const limits = { ...FETCH_LIMITS, ...options.limits };
   const isRefusedAddress = options.isRefusedAddress ?? isLocalAddress;
+  const allowsHTTP = options.allowsHTTP ?? false;
   const userAgent = `Brink/${options.brinkVersion ?? 'harness'} (${options.pluginId ?? 'unknown'})`;
   const deadline = Date.now() + limits.timeoutMs;
   const redirects = [];
@@ -251,7 +255,10 @@ export async function performFetch(request, options = {}) {
       } catch {
         throw new BrinkFetchError('network', `${url.href} redirected to "${location}", which isn't a URL.`);
       }
-      checkDestination(next, { isRefusedAddress });
+      if (next.protocol === 'http:' && !allowsHTTP) {
+        throw new BrinkFetchError('not-allowed', `${url.href} redirected to ${next.href}, and brink.fetch only goes to https URLs.`);
+      }
+      checkDestination(next, { isRefusedAddress, allowsHTTP });
       redirects.push({ status: response.status, url: next.href });
       // As browsers and URLSession do: 303, and 301 or 302 after a POST, continue with a GET.
       if ((response.status === 303 && method !== 'HEAD') || ((response.status === 301 || response.status === 302) && method === 'POST')) {

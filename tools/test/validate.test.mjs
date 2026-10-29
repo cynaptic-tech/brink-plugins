@@ -294,6 +294,29 @@ describe('packages', () => {
     assert.deepEqual(declared.warnings, []);
   });
 
+  test('nothing over plain http: brink.fetch, images and media', async () => {
+    const fetching = await checkPackage(await makePackage({
+      files: { 'main.js': 'await brink.fetch(\'http://example.com/feed.xml\');\nawait brink.fetch(url);\n' },
+      manifest: { network: true },
+    }));
+    assertProblem(fetching.errors, /main.js: calls brink.fetch with an http URL, which Brink refuses/);
+    assert.deepEqual(fetching.errors.map((item) => item.line), [1]);
+
+    const html = VALID_HTML.replace('<body></body>', '<body>\n<img src="http://example.com/a.png">\n' +
+      '<video poster="https://example.com/p.jpg" src="https://example.com/v.mp4"></video>\n' +
+      '<img srcset="https://example.com/b.png 1x, http://example.com/b2.png 2x">\n<a href="http://example.com/">a link</a>\n</body>');
+    const media = await checkPackage(await makePackage({ files: { 'index.html': html } }));
+    assertProblem(media.errors, /index.html: <img src="http:\/\/…"> won't load/);
+    assertProblem(media.errors, /index.html: <img srcset="http:\/\/…"> won't load/);
+    assert.deepEqual(media.errors.map((item) => item.line), [9, 11]);
+
+    const css = 'body { background: url("http://example.com/bg.png"); }\n.ok { background: url(https://example.com/bg.png); }\n' +
+      '/* url(http://example.com/old.png) */\n';
+    const styled = await checkPackage(await makePackage({ files: { 'style.css': css } }));
+    assertProblem(styled.errors, /style.css: url\(http:\/\/example.com\/bg.png\) won't load/);
+    assert.deepEqual(styled.errors.map((item) => item.line), [1]);
+  });
+
   test('network: true without brink.fetch is a warning', async () => {
     const { errors, warnings } = await checkPackage(await makePackage({ manifest: { network: true } }));
     assert.deepEqual(errors, []);
