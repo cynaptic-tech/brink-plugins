@@ -35,14 +35,46 @@
   </header>
 
   <main class="content">
-    <!-- Countdowns: a form to start one, the presets, and the ones going. -->
+    <!-- Countdowns: a form to make one, the presets, and the ones going. The length is three
+         boxes, each with up and down buttons (which the arrow keys do too, so they aren't tab stops). -->
     <section id="countdowns" class="view" role="tabpanel" aria-labelledby="view-countdowns" hidden>
       <form id="new-countdown" class="new-countdown" autocomplete="off">
         <input id="countdown-name" class="field name-field" type="text" maxlength="40" placeholder="Name"
           aria-label="Name (optional)" spellcheck="false">
-        <input id="countdown-duration" class="field duration-field" type="text" placeholder="10, 1:30, 1h 15m"
-          aria-label="Duration" aria-describedby="countdown-hint" spellcheck="false">
-        <button class="push primary" type="submit">Start</button>
+        <div class="duration" role="group" aria-label="Duration">
+          <div class="unit" data-unit="hours">
+            <input id="countdown-hours" class="unit-value" type="text" inputmode="numeric" maxlength="2" placeholder="0"
+              role="spinbutton" aria-valuemin="0" aria-valuemax="24" aria-valuenow="0" aria-label="Hours"
+              aria-describedby="countdown-hint" autocomplete="off" spellcheck="false">
+            <label class="unit-name" for="countdown-hours" aria-hidden="true">h</label>
+            <span class="steppers">
+              <button class="stepper" type="button" tabindex="-1"></button>
+              <button class="stepper" type="button" tabindex="-1"></button>
+            </span>
+          </div>
+          <div class="unit" data-unit="minutes">
+            <input id="countdown-minutes" class="unit-value" type="text" inputmode="numeric" maxlength="2" placeholder="0"
+              role="spinbutton" aria-valuemin="0" aria-valuemax="59" aria-valuenow="0" aria-label="Minutes"
+              aria-describedby="countdown-hint" autocomplete="off" spellcheck="false">
+            <label class="unit-name" for="countdown-minutes" aria-hidden="true">m</label>
+            <span class="steppers">
+              <button class="stepper" type="button" tabindex="-1"></button>
+              <button class="stepper" type="button" tabindex="-1"></button>
+            </span>
+          </div>
+          <div class="unit" data-unit="seconds">
+            <input id="countdown-seconds" class="unit-value" type="text" inputmode="numeric" maxlength="2" placeholder="0"
+              role="spinbutton" aria-valuemin="0" aria-valuemax="59" aria-valuenow="0" aria-label="Seconds"
+              aria-describedby="countdown-hint" autocomplete="off" spellcheck="false">
+            <label class="unit-name" for="countdown-seconds" aria-hidden="true">s</label>
+            <span class="steppers">
+              <button class="stepper" type="button" tabindex="-1"></button>
+              <button class="stepper" type="button" tabindex="-1"></button>
+            </span>
+          </div>
+        </div>
+        <button id="countdown-start" class="push primary start" type="submit">Start</button>
+        <label class="check begin"><input id="begin-immediately" type="checkbox" checked> Begin immediately</label>
       </form>
       <p id="countdown-hint" class="hint" hidden></p>
       <div id="preset-buttons" class="chips" role="group" aria-label="Presets"></div>
@@ -62,8 +94,12 @@
 
     <!-- Pomodoro: the phase and round, its time left, its buttons, and the rounds done today. -->
     <section id="pomodoro" class="view" role="tabpanel" aria-labelledby="view-pomodoro" hidden>
-      <p class="phase-line"><span id="pomodoro-phase" class="phase-name">Work</span>
-        <span id="pomodoro-round" class="secondary">Round 1 of 4</span></p>
+      <div class="phase-line"><span id="pomodoro-phase" class="phase-name">Work</span>
+        <span class="round">
+          <button id="pomodoro-round-down" class="icon-button" type="button" aria-label="Previous round" title="Previous round"></button>
+          <span id="pomodoro-round" class="secondary">Round 1 of 4</span>
+          <button id="pomodoro-round-up" class="icon-button" type="button" aria-label="Next round" title="Next round"></button>
+        </span></div>
       <div id="pomodoro-time" class="big-time" role="timer">25:00</div>
       <div class="progress big-progress" aria-hidden="true"><div id="pomodoro-progress" class="progress-fill"></div></div>
       <div class="controls">
@@ -74,6 +110,9 @@
       <p id="pomodoro-today" class="secondary today"></p>
     </section>
   </main>
+
+  <!-- A countdown's context menu, in the top layer; menu.js closes it as a menu closes. -->
+  <div id="menu" class="menu" popover="manual" role="menu"></div>
 
   <!-- Said aloud by screen readers: timers starting, and time's up. -->
   <div id="announce" class="visually-hidden" aria-live="polite"></div>

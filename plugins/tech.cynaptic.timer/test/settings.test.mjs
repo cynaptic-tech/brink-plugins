@@ -7,23 +7,32 @@ import { test } from 'node:test';
 import { DEFAULT_SETTINGS, LIMITS, parseSettings, pomodoroLengths, readNumberSetting } from '../settings.js';
 import { DEFAULT_STATE, parseState, stateFor } from '../state.js';
 
-test('nothing stored gets the defaults: a bell and a pop-up, 25 and 5, 15 every 4', () => {
+test('nothing stored gets the defaults: a bell and a pop-up, 25 and 5, 15 every 4, beginning at once', () => {
   assert.deepEqual(parseSettings(null), {
-    sound: true, soundName: 'bell', popup: true, work: 25, shortBreak: 5, longBreak: 15, longBreakEvery: 4,
+    sound: true, soundName: 'bell', popup: true, work: 25, shortBreak: 5, longBreak: 15, longBreakEvery: 4, beginImmediately: true,
   });
   assert.deepEqual(parseSettings(null), DEFAULT_SETTINGS);
   for (const value of [[], 'bell', 42]) assert.deepEqual(parseSettings(value), DEFAULT_SETTINGS);
 });
 
 test('stored settings are read back; each that isn\'t one of its values gets its default', () => {
-  const stored = { sound: false, soundName: 'chime', popup: false, work: 50, shortBreak: 10, longBreak: 30, longBreakEvery: 3 };
+  const stored = {
+    sound: false, soundName: 'chime', popup: false, work: 50, shortBreak: 10, longBreak: 30, longBreakEvery: 3, beginImmediately: false,
+  };
   assert.deepEqual(parseSettings(stored), stored);
   assert.deepEqual(
-    parseSettings({ sound: 'yes', soundName: 'gong', popup: 1, work: 0, shortBreak: 61, longBreak: 2.5, longBreakEvery: '4' }),
+    parseSettings({
+      sound: 'yes', soundName: 'gong', popup: 1, work: 0, shortBreak: 61, longBreak: 2.5, longBreakEvery: '4', beginImmediately: 'no',
+    }),
     DEFAULT_SETTINGS,
   );
   // Both alerts off is allowed: the tab still shows that time's up.
   assert.deepEqual(parseSettings({ sound: false, popup: false }), { ...DEFAULT_SETTINGS, sound: false, popup: false });
+});
+
+test('version 1.0.0\'s settings read as they were, beginning at once', () => {
+  const old = { sound: false, soundName: 'chime', popup: true, work: 50, shortBreak: 10, longBreak: 30, longBreakEvery: 3 };
+  assert.deepEqual(parseSettings(old), { ...old, beginImmediately: true });
 });
 
 test('a number setting as typed is kept within its limits', () => {

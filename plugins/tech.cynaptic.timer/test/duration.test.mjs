@@ -1,13 +1,40 @@
 /**
- * Tests for durations (duration.js): reading what's typed, showing them, and when a display next
- * changes.
+ * Tests for durations (duration.js): the new timer's hours, minutes and seconds, reading what's
+ * typed, showing them, and when a display next changes.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  HOUR, MAX_DURATION, MINUTE, SECOND, describeDuration, formatElapsed, formatTimeLeft, nextSecondDelay, nextTenthDelay,
-  parseDuration, shortDuration, typedDuration,
+  HOUR, MAX_DURATION, MINUTE, SECOND, UNIT_LIMITS, describeDuration, durationFromUnits, formatElapsed, formatTimeLeft,
+  nextSecondDelay, nextTenthDelay, parseDuration, readUnit, shortDuration, stepUnit, typedDuration,
 } from '../duration.js';
+
+test('a box holds a whole number, from 0 to its limit; empty is 0', () => {
+  assert.equal(readUnit('minutes', '25'), 25);
+  assert.equal(readUnit('minutes', ' 7 '), 7);
+  assert.equal(readUnit('seconds', ''), 0);
+  assert.equal(readUnit('hours', undefined), 0);
+  assert.equal(readUnit('minutes', '75'), UNIT_LIMITS.minutes);
+  assert.equal(readUnit('hours', '99'), 24);
+  for (const text of ['1.5', '-3', 'ten', '1e2', '5m']) assert.equal(readUnit('minutes', text), null, text);
+});
+
+test('the up and down buttons step within the limits', () => {
+  assert.equal(stepUnit('minutes', 0, 1), 1);
+  assert.equal(stepUnit('minutes', 0, -1), 0);
+  assert.equal(stepUnit('seconds', 59, 1), 59);
+  assert.equal(stepUnit('hours', 24, 1), 24);
+  assert.equal(stepUnit('hours', 3, -1), 2);
+});
+
+test('hours, minutes and seconds make a duration, from a second to a day', () => {
+  assert.deepEqual(durationFromUnits({ hours: 1, minutes: 15, seconds: 30 }), { duration: HOUR + 15 * MINUTE + 30 * SECOND });
+  assert.deepEqual(durationFromUnits({ minutes: 5 }), { duration: 5 * MINUTE });
+  assert.deepEqual(durationFromUnits({ hours: 24 }), { duration: MAX_DURATION });
+  assert.match(durationFromUnits({ hours: 0, minutes: 0, seconds: 0 }).error, /Set how long/);
+  assert.match(durationFromUnits({}).error, /Set how long/);
+  assert.match(durationFromUnits({ hours: 24, seconds: 1 }).error, /at most 24 hours/);
+});
 
 test('a number alone is minutes', () => {
   assert.equal(parseDuration('10'), 10 * MINUTE);

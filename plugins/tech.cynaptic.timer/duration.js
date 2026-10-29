@@ -2,7 +2,8 @@
  * Durations as the timer reads and shows them, apart from the page so that tests can run them in
  * Node (test/duration.test.mjs). A duration is milliseconds, in whole seconds.
  *
- * What can be typed:
+ * A new timer's length is set in three boxes, hours, minutes and seconds, each a whole number. A
+ * preset's is typed, as:
  * - a number alone is minutes: "10", "2.5";
  * - with colons, minutes and seconds or hours, minutes and seconds: "1:30", "1:15:00";
  * - numbers with units, in any order, each unit once: "90s", "1h 15m", "1.5h", "2 min 30 sec",
@@ -27,7 +28,40 @@ const UNITS = {
 /** The unit a bare number after `unit` is in: minutes after hours, seconds after minutes. */
 const NEXT_UNIT_DOWN = new Map([[HOUR, MINUTE], [MINUTE, SECOND]]);
 
-// MARK: - Reading
+// MARK: - Hours, minutes and seconds
+
+/** The largest number each of a new timer's boxes takes. */
+export const UNIT_LIMITS = Object.freeze({ hours: 24, minutes: 59, seconds: 59 });
+
+/**
+ * A box's text as its whole number, from 0 to its limit (`unit` is "hours", "minutes" or
+ * "seconds"): an empty box is 0, and a number past the limit is the limit. Null for anything
+ * that isn't a whole number.
+ */
+export function readUnit(unit, text) {
+  const value = String(text ?? '').trim();
+  if (value === '') return 0;
+  if (!/^\d+$/.test(value)) return null;
+  return Math.min(Number(value), UNIT_LIMITS[unit]);
+}
+
+/** A box's number one step up or down (`by` 1 or −1), kept from 0 to its limit. */
+export function stepUnit(unit, value, by) {
+  return Math.min(Math.max(value + by, 0), UNIT_LIMITS[unit]);
+}
+
+/**
+ * The duration the boxes make, `{ duration }` in milliseconds, or `{ error }` saying why there's
+ * none: they come to no time at all, or to more than `MAX_DURATION`.
+ */
+export function durationFromUnits({ hours = 0, minutes = 0, seconds = 0 }) {
+  const duration = hours * HOUR + minutes * MINUTE + seconds * SECOND;
+  if (!(duration > 0)) return { error: 'Set how long: hours, minutes and seconds.' };
+  if (duration > MAX_DURATION) return { error: 'A timer can be at most 24 hours.' };
+  return { duration };
+}
+
+// MARK: - Reading what's typed
 
 /**
  * The duration `text` names, in milliseconds rounded to the second, or null if it doesn't name

@@ -77,6 +77,20 @@ export function resetPomodoro() {
   return newPomodoro();
 }
 
+/** The round as it shows: never past the rounds in a set (the setting may have come down since). */
+export function shownRound(pomodoro, lengths) {
+  return Math.min(pomodoro.round, lengths.longBreakEvery);
+}
+
+/**
+ * The round changed `by` one or more, from 1 to the rounds in a set, whatever the phase: the
+ * phase and its time go on as they were, and the long break comes after the set's last round.
+ */
+export function changeRound(pomodoro, by, lengths) {
+  const round = Math.min(Math.max(shownRound(pomodoro, lengths) + by, 1), lengths.longBreakEvery);
+  return round === pomodoro.round ? pomodoro : { ...pomodoro, round };
+}
+
 /** After a break: work, ready, in the next round (round 1 after a long break). */
 function nextRound(pomodoro) {
   const round = pomodoro.phase === 'long-break' ? 1 : pomodoro.round + 1;

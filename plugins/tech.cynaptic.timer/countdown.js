@@ -33,6 +33,16 @@ export function startCountdown({ id, name = '', duration }, now) {
   };
 }
 
+/** A new countdown of `duration` milliseconds, made paused: it runs once it's resumed. */
+export function createCountdown({ id, name = '', duration }) {
+  return { id, name: cleanName(name), duration, total: duration, status: 'paused', endsAt: null, left: duration, finishedAt: null };
+}
+
+/** The countdown called `name`; "" goes back to what its length calls it ("5 min timer"). */
+export function renameCountdown(countdown, name) {
+  return { ...countdown, name: cleanName(name) };
+}
+
 /** The time left at `now`, in milliseconds: 0 once time's up. */
 export function timeLeft(countdown, now) {
   if (countdown.status === 'running') return Math.max(0, countdown.endsAt - now);

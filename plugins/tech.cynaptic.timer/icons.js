@@ -17,6 +17,10 @@ const ICONS = {
     ['path', { d: 'M12.9 1.8v3.6H9.3z' }],
   ],
   close: [['path', { d: 'M4.5 4.5l7 7M11.5 4.5l-7 7', stroke: true }]],
+  up: [['path', { d: 'M4.5 10l3.5-3.5 3.5 3.5', stroke: true }]],
+  down: [['path', { d: 'M4.5 6l3.5 3.5 3.5-3.5', stroke: true }]],
+  minus: [['path', { d: 'M4 8h8', stroke: true }]],
+  plus: [['path', { d: 'M4 8h8M8 4v8', stroke: true }]],
 };
 
 /** An icon's SVG element, by name. */

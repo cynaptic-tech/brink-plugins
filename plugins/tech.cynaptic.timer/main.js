@@ -1,12 +1,14 @@
 /**
  * Timer: countdowns, a stopwatch and Pomodoro in a tab, with a sound, Brink's pop-up, or both
  * when time's up. The timers live in this page only: quitting Brink, or closing the tab (which
- * asks first while one is going), ends them. Presets and settings are kept in synced storage, the
- * rounds done today in local storage, and the view the tab shows in its state.
+ * asks first while one is going), ends them. Presets and settings (Begin immediately among them)
+ * are kept in synced storage, the rounds done today in local storage, and the view the tab shows
+ * in its state.
  *
  * The logic is in duration.js, countdown.js, stopwatch.js, pomodoro.js, presets.js, settings.js,
  * summary.js and sounds.js; the views in countdowns-view.js, stopwatch-view.js, pomodoro-view.js
- * and settings-panel.js. This module holds the timers, keeps the time, and tells Brink.
+ * and settings-panel.js, with menu.js and rename.js. This module holds the timers, keeps the
+ * time, and tells Brink.
  *
  * Keeping time: every timer has an end time, and what's left is worked out from `Date.now()`.
  * One one-shot timer (`alarm`) is set for the soonest end, so time's up is on time even while the
@@ -15,14 +17,14 @@
  * again whenever the tab shows or takes the focus.
  */
 import {
-  MAX_COUNTDOWNS, addMinute, cleanName, countdownLabel, finishDue, pauseCountdown, restartCountdown, resumeCountdown,
-  startCountdown,
+  MAX_COUNTDOWNS, addMinute, cleanName, countdownLabel, createCountdown, finishDue, pauseCountdown, renameCountdown,
+  restartCountdown, resumeCountdown, startCountdown,
 } from './countdown.js';
-import { MAX_DURATION, describeDuration, nextSecondDelay, nextTenthDelay, parseDuration } from './duration.js';
+import { describeDuration, durationFromUnits, nextSecondDelay, nextTenthDelay } from './duration.js';
 import { setUpCountdowns } from './countdowns-view.js';
 import {
-  addRound, advancePomodoro, localDay, newPomodoro, parseRoundsRecord, pausePomodoro, resetPomodoro, roundsToday,
-  skipBreak, startPomodoro,
+  addRound, advancePomodoro, changeRound, localDay, newPomodoro, parseRoundsRecord, pausePomodoro, resetPomodoro,
+  roundsToday, skipBreak, startPomodoro,
 } from './pomodoro.js';
 import { setUpPomodoro } from './pomodoro-view.js';
 import { addPreset, parsePresets, presetDuration, removePreset } from './presets.js';
@@ -30,7 +32,7 @@ import { parseSettings, pomodoroLengths } from './settings.js';
 import { setUpSettings } from './settings-panel.js';
 import { createPlayer } from './sounds.js';
 import { parseState, stateFor, VIEWS } from './state.js';
-import { elapsed, lap, newStopwatch, pauseStopwatch, resetStopwatch, startStopwatch } from './stopwatch.js';
+import { elapsed, lap, newStopwatch, pauseStopwatch, renameLap, resetStopwatch, startStopwatch } from './stopwatch.js';
 import { setUpStopwatch } from './stopwatch-view.js';
 import { alertFor, busyFor, countdownEvent, pomodoroEvent, runningClocks, statusFor, titleFor } from './summary.js';
 
@@ -70,13 +72,15 @@ const player = createPlayer();
 
 // MARK: - Countdowns
 
-/** Starts a countdown; returns a message if it can't. */
+/** Makes a countdown, running or paused as Begin immediately says; returns a message if it can't. */
 function startNew(name, duration) {
   if (countdowns.length >= MAX_COUNTDOWNS) return `There can be ${MAX_COUNTDOWNS} timers at once. Remove one first.`;
   player.unlock();
-  const countdown = startCountdown({ id: nextId++, name, duration }, Date.now());
+  const made = { id: nextId++, name, duration };
+  const countdown = settings.beginImmediately ? startCountdown(made, Date.now()) : createCountdown(made);
   countdowns = [countdown, ...countdowns];
-  announce(`${countdownLabel(countdown)} started: ${describeDuration(duration)}.`);
+  const what = settings.beginImmediately ? 'started' : 'made, paused';
+  announce(`${countdownLabel(countdown)} ${what}: ${describeDuration(duration)}.`);
   update();
   return null;
 }
@@ -90,15 +94,9 @@ const COUNTDOWN_ACTIONS = {
 };
 
 const countdownsView = setUpCountdowns({
-  start(name, text) {
-    const duration = parseDuration(text);
-    if (duration === null) {
-      return text.trim() === ''
-        ? 'Type how long: 10 (minutes), 1:30, 90s or 1h 15m.'
-        : 'That isn’t a length of time. Try 10 (minutes), 1:30, 90s or 1h 15m.';
-    }
-    if (duration > MAX_DURATION) return 'A timer can be at most 24 hours.';
-    return startNew(name, duration);
+  start(name, length) {
+    const { duration, error } = durationFromUnits(length);
+    return error ?? startNew(name, duration);
   },
   startPreset(index, name) {
     const preset = presets[index];
@@ -114,6 +112,13 @@ const countdownsView = setUpCountdowns({
       countdowns = countdowns.map((countdown) => (countdown.id === id ? COUNTDOWN_ACTIONS[action](countdown, now) : countdown));
     }
     update();
+  },
+  rename(id, name) {
+    countdowns = countdowns.map((countdown) => (countdown.id === id ? renameCountdown(countdown, name) : countdown));
+    update();
+  },
+  setBeginImmediately(on) {
+    changeSettings({ beginImmediately: on });
   },
 });
 
@@ -131,6 +136,10 @@ const stopwatchView = setUpStopwatch({
   },
   reset() {
     stopwatch = resetStopwatch();
+    update();
+  },
+  renameLap(number, name) {
+    stopwatch = renameLap(stopwatch, number, name);
     update();
   },
 });
@@ -156,6 +165,10 @@ const pomodoroView = setUpPomodoro({
     pomodoro = resetPomodoro();
     update();
   },
+  changeRound(by) {
+    pomodoro = changeRound(pomodoro, by, pomodoroLengths(settings));
+    update();
+  },
 });
 
 /** Counts a round of work done at `at`, here and for other tabs. */
@@ -166,14 +179,23 @@ function countRound(at) {
 
 // MARK: - Settings and presets
 
+/** The user changed a setting: here, and for other tabs. */
+function changeSettings(changes) {
+  settings = { ...settings, ...changes };
+  save('synced', KEYS.settings, settings);
+  showSettings();
+}
+
+/** Shows the settings where they show: the panel, and the countdowns' Begin immediately. */
+function showSettings() {
+  settingsPanel.refresh();
+  countdownsView.showSettings(settings);
+  update();
+}
+
 const settingsPanel = setUpSettings({
   current: () => ({ settings, presets }),
-  change(changes) {
-    settings = { ...settings, ...changes };
-    save('synced', KEYS.settings, settings);
-    settingsPanel.refresh();
-    update();
-  },
+  change: changeSettings,
   addPreset(preset) {
     const result = addPreset(presets, preset);
     if (result.error) return result.error;
@@ -200,8 +222,7 @@ function changePresets(changed) {
 brink.on('storage', ({ area, key, value }) => {
   if (area === 'synced' && key === KEYS.settings) {
     settings = parseSettings(value);
-    settingsPanel.refresh();
-    update();
+    showSettings();
   } else if (area === 'synced' && key === KEYS.presets) {
     presets = parsePresets(value);
     countdownsView.showPresets(presets);
@@ -404,4 +425,5 @@ brink.on('focus', () => {
 });
 
 countdownsView.showPresets(presets);
+countdownsView.showSettings(settings);
 showView(view, { remember: false });

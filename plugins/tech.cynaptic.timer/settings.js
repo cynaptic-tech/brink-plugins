@@ -2,18 +2,24 @@
  * The timer's settings, the same in every tab and on every Mac: kept in `brink.storage.synced`
  * under "settings", as a small JSON object:
  *
- *   {"sound":true,"soundName":"bell","popup":true,"work":25,"shortBreak":5,"longBreak":15,"longBreakEvery":4}
+ *   {"sound":true,"soundName":"bell","popup":true,"work":25,"shortBreak":5,"longBreak":15,"longBreakEvery":4,
+ *    "beginImmediately":true}
  *
  * - `sound`, `soundName`: whether time's up plays a sound, and which (sounds.js).
  * - `popup`: whether time's up shows Brink's pop-up.
  * - `work`, `shortBreak`, `longBreak`: Pomodoro's lengths, in minutes.
  * - `longBreakEvery`: the rounds before a long break.
+ * - `beginImmediately`: whether a new timer counts down at once, or is made paused. Version
+ *   1.0.0's settings don't have it; they get the default, as 1.0.0 began at once.
  *
  * Tested in test/settings.test.mjs.
  */
 import { SOUNDS } from './sounds.js';
 
-/** To start with: a bell and a pop-up; Pomodoro's classic 25 and 5, with 15 every 4 rounds. */
+/**
+ * To start with: a bell and a pop-up; Pomodoro's classic 25 and 5, with 15 every 4 rounds; new
+ * timers counting down at once.
+ */
 export const DEFAULT_SETTINGS = Object.freeze({
   sound: true,
   soundName: 'bell',
@@ -22,6 +28,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   shortBreak: 5,
   longBreak: 15,
   longBreakEvery: 4,
+  beginImmediately: true,
 });
 
 /** The whole numbers each of Pomodoro's settings can be, smallest and largest. */
@@ -50,6 +57,7 @@ export function parseSettings(value) {
   if (typeof saved.sound === 'boolean') settings.sound = saved.sound;
   if (isSound(saved.soundName)) settings.soundName = saved.soundName;
   if (typeof saved.popup === 'boolean') settings.popup = saved.popup;
+  if (typeof saved.beginImmediately === 'boolean') settings.beginImmediately = saved.beginImmediately;
   for (const name of Object.keys(LIMITS)) {
     if (isInRange(name, saved[name])) settings[name] = saved[name];
   }

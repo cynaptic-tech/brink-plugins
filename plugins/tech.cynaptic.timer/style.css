@@ -295,36 +295,151 @@ button:disabled {
 
 /* MARK: - Countdowns */
 
+/*
+  The form, roomy: the name on a line of its own; the length's three boxes and Start under it;
+  Begin immediately under Start. Narrow, Start goes under the boxes, as wide as they are.
+*/
 .new-countdown {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "name name"
+    "duration start"
+    ". begin";
+  align-items: center;
+  gap: 8px;
+}
+
+.new-countdown .name-field {
+  grid-area: name;
+  height: 34px;
+  font-size: 1.07em;
+}
+
+.duration {
+  grid-area: duration;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 6px;
 }
 
-/* Narrow: the name on a line of its own, the duration and Start under it. */
-@container (max-width: 260px) {
+.start {
+  grid-area: start;
+  height: 40px;
+  padding: 0 18px;
+  font-size: 1.07em;
+}
+
+.begin {
+  grid-area: begin;
+  justify-self: end;
+  font-size: 0.93em;
+}
+
+@container (max-width: 330px) {
   .new-countdown {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "name"
+      "duration"
+      "start"
+      "begin";
   }
 
-  .name-field {
-    grid-column: 1 / -1;
+  .begin {
+    justify-self: start;
   }
+}
+
+/* A box for hours, minutes or seconds: the number, its unit, and the up and down buttons at its right. */
+.unit {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  height: 40px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+}
+
+.unit:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 0;
+}
+
+.unit-value {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 1.4em;
+  padding: 0 0 0 8px;
+  border: 0;
+  background: transparent;
+  font-size: 1.36em;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.unit-value:focus-visible {
+  outline: none;
+}
+
+.unit-value::placeholder {
+  color: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+.unit-name {
+  flex: none;
+  align-self: center;
+  padding: 0 6px 0 2px;
+  color: var(--muted);
+}
+
+.steppers {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--line);
+}
+
+.stepper {
+  flex: 1 1 0;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+}
+
+.stepper + .stepper {
+  border-top: 1px solid var(--line);
+}
+
+.stepper:hover {
+  background: var(--faint);
+  color: var(--text);
+}
+
+.stepper .icon {
+  width: 12px;
+  height: 12px;
 }
 
 .chips {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
-  margin-top: 8px;
+  gap: 6px;
+  margin-top: 12px;
 }
 
 .chip {
-  padding: 1px 9px;
+  padding: 4px 13px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: transparent;
-  font-size: 0.86em;
   white-space: nowrap;
 }
 
@@ -368,6 +483,35 @@ button:disabled {
   white-space: nowrap;
 }
 
+/* A name that's a button, renamed by clicking it: it looks like text. */
+.countdown-name,
+.lap-name {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+}
+
+.countdown-name:hover,
+.lap-name:hover {
+  color: var(--text);
+}
+
+/* A name being renamed. */
+.rename-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 1px 5px;
+  color: var(--text);
+  font: inherit;
+}
+
 .countdown-state {
   flex: none;
 }
@@ -408,8 +552,38 @@ button:disabled {
 
 /* MARK: - Stopwatch */
 
+/* Bigger than Pomodoro's: the time and the buttons are all there is. */
+#stopwatch .big-time {
+  margin: 16px 0 14px;
+  font-size: clamp(42px, 23cqi, 88px);
+}
+
+/* The three buttons share a row, however narrow. */
+#stopwatch .controls {
+  flex-wrap: nowrap;
+  gap: 10px;
+}
+
+#stopwatch .controls .push {
+  flex: 0 1 6.6em;
+  min-width: 0;
+  padding: 7px 10px;
+  font-size: 1.14em;
+}
+
+@container (max-width: 260px) {
+  #stopwatch .controls {
+    gap: 6px;
+  }
+
+  #stopwatch .controls .push {
+    padding: 6px 4px;
+    font-size: 1.07em;
+  }
+}
+
 .laps {
-  margin: 14px 0 0;
+  margin: 18px 0 0;
   padding: 0;
   list-style: none;
   font-variant-numeric: tabular-nums;
@@ -417,10 +591,17 @@ button:disabled {
 
 .laps li {
   display: grid;
-  grid-template-columns: 1fr auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
   gap: 14px;
   padding: 4px 2px;
   border-top: 1px solid var(--line);
+}
+
+.lap-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .lap-name,
@@ -433,13 +614,30 @@ button:disabled {
 .phase-line {
   display: flex;
   justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
   gap: 8px;
   margin: 10px 0 0;
 }
 
 .phase-name {
   font-weight: 600;
+}
+
+/* "Round 2 of 4", with − and + to change it. */
+.round {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.round .icon-button {
+  width: 22px;
+  height: 22px;
+}
+
+.round .icon-button:disabled {
+  background: transparent;
 }
 
 .big-progress {
@@ -568,6 +766,55 @@ legend {
   .new-preset .name-field {
     grid-column: 1 / -1;
   }
+}
+
+/* MARK: - The context menu */
+
+.menu {
+  position: fixed;
+  inset: auto;
+  box-sizing: border-box;
+  min-width: 170px;
+  max-width: calc(100vw - 16px);
+  max-height: calc(100vh - 16px);
+  margin: 0;
+  padding: 5px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--raised);
+  color: var(--text);
+  font: var(--brink-font, 14px system-ui, sans-serif);
+  box-shadow: 0 8px 28px light-dark(rgba(0, 0, 0, 0.16), rgba(0, 0, 0, 0.5));
+}
+
+/* Only while open: the popover is display: none otherwise. */
+.menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu [role="menuitem"] {
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.menu [role="menuitem"]:focus {
+  outline: none;
+  background: var(--accent);
+  color: white;
+}
+
+.menu [role="separator"] {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--line);
 }
 
 .visually-hidden {

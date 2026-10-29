@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  MAX_COUNTDOWNS, NAME_LIMIT, addMinute, cleanName, countdownLabel, finishDue, isDue, pauseCountdown, progress,
-  restartCountdown, resumeCountdown, soonestRunning, startCountdown, timeLeft,
+  MAX_COUNTDOWNS, NAME_LIMIT, addMinute, cleanName, countdownLabel, createCountdown, finishDue, isDue, pauseCountdown,
+  progress, renameCountdown, restartCountdown, resumeCountdown, soonestRunning, startCountdown, timeLeft,
 } from '../countdown.js';
 import { HOUR, MAX_DURATION, MINUTE, SECOND } from '../duration.js';
 
@@ -25,6 +25,21 @@ test('a countdown runs from its end time', () => {
   assert.equal(progress(tea, T), 0);
   assert.equal(progress(tea, T + 90 * SECOND), 0.5);
   assert.equal(progress(tea, T + HOUR), 1);
+});
+
+test('a countdown made paused waits at its full length, and runs once it\'s resumed', () => {
+  const tea = createCountdown({ id: 2, name: ' Tea ', duration: 3 * MINUTE });
+  assert.deepEqual(tea, {
+    id: 2, name: 'Tea', duration: 3 * MINUTE, total: 3 * MINUTE, status: 'paused', endsAt: null, left: 3 * MINUTE, finishedAt: null,
+  });
+  assert.equal(timeLeft(tea, T + HOUR), 3 * MINUTE);
+  assert.equal(progress(tea, T), 0);
+  assert.equal(isDue(tea, T + HOUR), false);
+  assert.deepEqual(finishDue([tea], T + HOUR), { countdowns: [tea], finished: [] });
+  const running = resumeCountdown(tea, T);
+  assert.equal(running.status, 'running');
+  assert.equal(running.endsAt, T + 3 * MINUTE);
+  assert.equal(soonestRunning([tea]), null);
 });
 
 test('pausing keeps the time left; resuming goes on from it', () => {
@@ -122,4 +137,12 @@ test('names are trimmed and cut short; unnamed countdowns are called by length',
   assert.equal(countdownLabel(startCountdown({ id: 1, duration: 3 * MINUTE }, T)), '3 min timer');
   assert.equal(countdownLabel(startCountdown({ id: 1, duration: 90 * SECOND }, T)), '1 min 30 s timer');
   assert.ok(MAX_COUNTDOWNS >= 10);
+});
+
+test('renaming keeps everything else; an empty name goes back to the length\'s', () => {
+  const running = startCountdown({ id: 1, name: 'Tea', duration: 3 * MINUTE }, T);
+  const renamed = renameCountdown(running, '  Green tea ');
+  assert.deepEqual(renamed, { ...running, name: 'Green tea' });
+  assert.equal(countdownLabel(renameCountdown(renamed, '   ')), '3 min timer');
+  assert.equal(renameCountdown(running, 'y'.repeat(60)).name.length, NAME_LIMIT);
 });

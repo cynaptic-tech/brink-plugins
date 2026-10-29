@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MINUTE } from '../duration.js';
 import {
-  addRound, advancePomodoro, breakAfter, localDay, newPomodoro, parseRoundsRecord, pausePomodoro, phaseLength,
-  pomodoroProgress, pomodoroTimeLeft, resetPomodoro, roundsToday, skipBreak, startPomodoro,
+  addRound, advancePomodoro, breakAfter, changeRound, localDay, newPomodoro, parseRoundsRecord, pausePomodoro,
+  phaseLength, pomodoroProgress, pomodoroTimeLeft, resetPomodoro, roundsToday, shownRound, skipBreak, startPomodoro,
 } from '../pomodoro.js';
 
 const T = new Date(2026, 9, 27, 9, 0, 0).getTime(); // 9:00 on 27 October 2026, on this Mac's calendar.
@@ -128,6 +128,36 @@ test('rounds done today, counted on this Mac\'s calendar', () => {
   const lateYesterday = new Date(2026, 9, 26, 23, 50).getTime();
   assert.deepEqual(addRound(null, lateYesterday), { day: '2026-10-26', rounds: 1 });
   assert.equal(addRound(record, lateYesterday), record);
+});
+
+test('the round changes by one, from 1 to the rounds in a set, whatever the phase', () => {
+  const ready = newPomodoro();
+  assert.equal(changeRound(ready, -1, LENGTHS), ready);
+  const second = changeRound(ready, 1, LENGTHS);
+  assert.deepEqual(second, { ...ready, round: 2 });
+  assert.equal(changeRound({ ...ready, round: 4 }, 1, LENGTHS).round, 4);
+
+  // Running work goes on as it was; the round decides the break after it.
+  const running = startPomodoro(changeRound(changeRound(second, 1, LENGTHS), 1, LENGTHS), LENGTHS, T);
+  assert.equal(running.round, 4);
+  assert.equal(running.endsAt, T + 25 * MINUTE);
+  const { pomodoro, events } = advancePomodoro(running, LENGTHS, T + 25 * MINUTE);
+  assert.equal(events[0].next, 'long-break');
+  assert.equal(pomodoro.phase, 'long-break');
+
+  // In a break, it changes the round the break follows: the next is one more.
+  const inBreak = changeRound(pomodoro, -2, LENGTHS);
+  assert.equal(inBreak.phase, 'long-break');
+  assert.equal(inBreak.round, 2);
+  assert.equal(inBreak.endsAt, pomodoro.endsAt);
+});
+
+test('a round past a set made shorter shows as the last, and steps from there', () => {
+  const lengths = { ...LENGTHS, longBreakEvery: 3 };
+  const fifth = { ...newPomodoro(), round: 5 };
+  assert.equal(shownRound(fifth, lengths), 3);
+  assert.equal(changeRound(fifth, -1, lengths).round, 2);
+  assert.equal(changeRound(fifth, 1, lengths).round, 3);
 });
 
 test('a stored rounds record is checked', () => {
