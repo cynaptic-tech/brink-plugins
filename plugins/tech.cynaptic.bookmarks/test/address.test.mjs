@@ -3,7 +3,9 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ADDRESS_LIMIT, addressesIn, displayAddress, faviconURL, iconKind, isWebAddress, parseAddress } from '../address.js';
+import {
+  ADDRESS_LIMIT, addressesIn, displayAddress, faviconURL, httpsAddress, iconKind, isWebAddress, parseAddress,
+} from '../address.js';
 
 test('web addresses are read as URLs', () => {
   assert.equal(parseAddress('https://example.com'), 'https://example.com/');
@@ -58,12 +60,24 @@ test('an address shows without its scheme until its title is known', () => {
   assert.equal(displayAddress('not a url'), 'not a url');
 });
 
-test('a site\'s icon is its favicon.ico, over HTTPS', () => {
+test('a site\'s icon is its favicon.ico, always over https', () => {
   assert.equal(faviconURL('https://example.com/some/page?q=1'), 'https://example.com/favicon.ico');
   assert.equal(faviconURL('http://example.com/page'), 'https://example.com/favicon.ico');
-  assert.equal(faviconURL('http://example.com:8080/page'), 'http://example.com:8080/favicon.ico');
+  assert.equal(faviconURL('http://example.com:8080/page'), 'https://example.com:8080/favicon.ico');
+  assert.equal(faviconURL('https://example.com:8443/page'), 'https://example.com:8443/favicon.ico');
   assert.equal(faviconURL('mailto:a@b.example'), null);
   assert.equal(faviconURL('obsidian://open'), null);
+});
+
+test('a web page\'s https address: an http one switched, the rest as it is', () => {
+  assert.equal(httpsAddress('http://example.com/a?b=c#d'), 'https://example.com/a?b=c#d');
+  assert.equal(httpsAddress('HTTP://Example.com'), 'https://example.com/');
+  assert.equal(httpsAddress('http://example.com:8080/x'), 'https://example.com:8080/x');
+  // Port 80 is http's own, so it goes: https's own is 443.
+  assert.equal(httpsAddress('http://example.com:80/x'), 'https://example.com/x');
+  assert.equal(httpsAddress('https://example.com/x'), 'https://example.com/x');
+  assert.equal(httpsAddress('mailto:a@b.example'), null);
+  assert.equal(httpsAddress('nonsense'), null);
 });
 
 test('which generic icon an address gets', () => {

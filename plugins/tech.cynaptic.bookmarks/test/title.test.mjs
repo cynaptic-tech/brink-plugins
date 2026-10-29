@@ -74,11 +74,12 @@ test('base64 bodies become bytes', () => {
   assert.deepEqual([...bytesFromBase64('')], []);
 });
 
-/** A stand-in for brink.fetch that answers with `response` and records what it was asked. */
+/** A stand-in for brink.fetch that answers with `response` and records what it was asked. It refuses http, as Brink does. */
 function fakeFetch(response) {
   const calls = [];
   const fetch = async (url, options) => {
     calls.push({ url, options });
+    if (url.startsWith('http:')) throw Object.assign(new Error('brink.fetch only goes to https URLs, not http:'), { code: 'not-allowed' });
     if (response instanceof Error) throw response;
     return { status: 200, url, headers: {}, redirects: [], ...response };
   };
@@ -106,6 +107,16 @@ test('no title from an error status, a page that isn\'t HTML, or an address that
   const { fetch, calls } = fakeFetch({ body: page });
   assert.equal(await fetchTitle('mailto:a@b.example', fetch), null);
   assert.equal(calls.length, 0);
+});
+
+test('an http bookmark\'s title is fetched from its https address', async () => {
+  const { fetch, calls } = fakeFetch({ body: base64(new TextEncoder().encode('<title>Over https</title>')) });
+  assert.equal(await fetchTitle('http://example.com/page?q=1', fetch), 'Over https');
+  assert.equal(await fetchTitle('http://example.com:8080/', fetch), 'Over https');
+  assert.deepEqual(calls.map((call) => call.url), ['https://example.com/page?q=1', 'https://example.com:8080/']);
+  // With no https there, the request fails as brink.fetch's does, and there's no title.
+  const refused = Object.assign(new Error('no https'), { code: 'network' });
+  await assert.rejects(fetchTitle('http://plain.example.com/', fakeFetch(refused).fetch), { code: 'network' });
 });
 
 test('a failed request rejects, as brink.fetch does', async () => {

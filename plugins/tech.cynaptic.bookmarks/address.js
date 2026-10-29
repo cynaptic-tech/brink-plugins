@@ -1,7 +1,9 @@
 /**
  * Addresses as bookmarks take them: reading one from pasted or dropped text (any scheme Brink
- * opens: `https:`, `mailto:`, `zoommtg:`, `obsidian:`), how one shows while its page's title
- * isn't known, and where its site's icon is. Tested in test/address.test.mjs.
+ * opens: `https:`, `http:`, `mailto:`, `zoommtg:`, `obsidian:`), how one shows while its page's
+ * title isn't known, and where its site's icon is. A bookmark to an http site opens at its http
+ * address, but its title and icon are fetched only over https, as Brink fetches nothing over
+ * plain http. Tested in test/address.test.mjs.
  */
 
 /**
@@ -96,6 +98,18 @@ export function isWebAddress(address) {
 }
 
 /**
+ * Where a web page's title and icon are fetched from: its https address, which for an http one is
+ * the same address with `https:` ("http://example.com:8080/a" is "https://example.com:8080/a").
+ * Null for an address that isn't a web page.
+ */
+export function httpsAddress(address) {
+  const url = urlOf(address);
+  if (url === null || !isWeb(url)) return null;
+  url.protocol = 'https:';
+  return url.href;
+}
+
+/**
  * The address as a bookmark shows it until its page's title is known: a web address without its
  * scheme and a lone trailing slash ("example.com/docs"), an email address without `mailto:`, and
  * any other address as it is. Escapes like `%20` are decoded where that's safe.
@@ -119,14 +133,13 @@ export function displayAddress(address) {
 }
 
 /**
- * Where the site's icon is: `/favicon.ico` at the site, always over HTTPS (Brink's pages are a
- * secure context) unless the address names a port. Null for an address that isn't a web page.
+ * Where the site's icon is: `/favicon.ico` at the site, always over https (a plugin's page loads
+ * images only over https), at the port the address names. Null for an address that isn't a web
+ * page.
  */
 export function faviconURL(address) {
-  const url = urlOf(address);
-  if (url === null || !isWeb(url)) return null;
-  if (url.protocol === 'http:' && url.port === '') return `https://${url.hostname}/favicon.ico`;
-  return `${url.origin}/favicon.ico`;
+  const https = httpsAddress(address);
+  return https === null ? null : `${new URL(https).origin}/favicon.ico`;
 }
 
 /** Which generic icon a bookmark gets when its site has none: "web", "mail" or "link". */

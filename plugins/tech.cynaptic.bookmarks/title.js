@@ -1,11 +1,11 @@
 /**
- * A new bookmark's title: its page's `<title>`, fetched once with `brink.fetch`. The page comes
- * as bytes and is decoded as a browser would (a byte order mark, then the charset its
- * Content-Type names, then a `<meta charset>` near its start, then UTF-8), so titles in older
- * encodings read right. The fetch is passed in, so tests run all of it in Node
- * (test/title.test.mjs).
+ * A new bookmark's title: its page's `<title>`, fetched once with `brink.fetch`, over https (an
+ * http bookmark's page at its https address). The page comes as bytes and is decoded as a browser
+ * would (a byte order mark, then the charset its Content-Type names, then a `<meta charset>` near
+ * its start, then UTF-8), so titles in older encodings read right. The fetch is passed in, so
+ * tests run all of it in Node (test/title.test.mjs).
  */
-import { isWebAddress } from './address.js';
+import { httpsAddress } from './address.js';
 import { collapseWhitespace, decodeEntities, parseAttributes } from './html.js';
 
 /** The longest title a bookmark keeps; a page's title rarely comes near it. */
@@ -105,13 +105,15 @@ export function bytesFromBase64(base64) {
 // MARK: - Fetching
 
 /**
- * Fetches the page at `address` with `fetch` (`brink.fetch`) and resolves to its title, or null
- * if it isn't a web page, the server says no, or the response isn't HTML (a PDF, an image).
- * Rejects as `brink.fetch` does when the request fails.
+ * Fetches the page at `address` with `fetch` (`brink.fetch`), at its https address, and resolves
+ * to its title, or null if it isn't a web page, the server says no, or the response isn't HTML
+ * (a PDF, an image). Rejects as `brink.fetch` does when the request fails: an http site without
+ * https, say, which then keeps showing its address.
  */
 export async function fetchTitle(address, fetch) {
-  if (!isWebAddress(address)) return null;
-  const response = await fetch(address, {
+  const https = httpsAddress(address);
+  if (https === null) return null;
+  const response = await fetch(https, {
     headers: { Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.1' },
     responseType: 'base64',
   });
