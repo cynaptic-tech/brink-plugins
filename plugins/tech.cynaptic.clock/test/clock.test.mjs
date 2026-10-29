@@ -1,13 +1,13 @@
 /**
  * Tests for the clock's time keeping (clock.js): times and offsets in zones, daylight saving
- * time, the digital look's text, the line relating a zone to the Mac's, and tick timing. Fixed
- * moments and locales, so they pass wherever they run.
+ * time, the digital look's text, the line naming a zone and the one relating it to the Mac's, and
+ * tick timing. Fixed moments and locales, so they pass wherever they run.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   dayDifference, dayWord, describeDifference, formatOffset, machineTime, macPrefersTwelveHour, nextTickDelay,
-  prefersTwelveHour, relationText, systemZone, timeParts, widestTimeParts, zoneOffset, zoneTime,
+  prefersTwelveHour, relationText, systemZone, timeParts, widestTimeParts, zoneAbbreviation, zoneLine, zoneOffset, zoneTime,
 } from '../clock.js';
 import { isTimeZone } from '../zones.js';
 
@@ -144,6 +144,27 @@ test('the line relating a zone to the Mac\'s', () => {
   assert.equal(relationText(utc(2026, 7, 15, 12), 'Asia/Tokyo', 'America/New_York'), 'Today, +13 hours');
   // Kiritimati (+14) is 25 hours ahead of Pago Pago (−11): late on the 12th there, it's the 14th.
   assert.equal(relationText(utc(2026, 1, 13, 10, 30), 'Pacific/Kiritimati', 'Pacific/Pago_Pago'), 'In 2 days, +25 hours');
+});
+
+test('a zone\'s abbreviation is the locale\'s, and changes with daylight saving time', () => {
+  const winter = utc(2026, 1, 15, 12);
+  const summer = utc(2026, 7, 15, 12);
+  assert.equal(zoneAbbreviation(winter, 'America/New_York', 'en-US'), 'EST');
+  assert.equal(zoneAbbreviation(summer, 'America/New_York', 'en-US'), 'EDT');
+  assert.equal(zoneAbbreviation(summer, 'Europe/London', 'en-GB'), 'BST');
+  // A zone the locale has no name for is its offset, with a minus sign.
+  assert.equal(zoneAbbreviation(winter, 'Asia/Tokyo', 'en-US'), 'GMT+9');
+  assert.equal(zoneAbbreviation(summer, 'America/New_York', 'en-GB'), 'GMT−4');
+});
+
+test('the line naming a zone: its city and abbreviation', () => {
+  const summer = utc(2026, 7, 15, 12);
+  assert.equal(zoneLine(summer, 'America/New_York', 'en-US'), 'New York (EDT)');
+  assert.equal(zoneLine(summer, 'Asia/Calcutta', 'en-US'), 'Kolkata (GMT+5:30)');
+  assert.equal(zoneLine(summer, 'America/Indiana/Knox', 'en-US'), 'Knox, Indiana (CDT)');
+  // Nothing said twice.
+  assert.equal(zoneLine(summer, 'UTC', 'en-US'), 'UTC');
+  assert.equal(zoneLine(summer, 'Etc/GMT+5', 'en-US'), 'GMT−5');
 });
 
 test('ticks land just past the next second or minute', () => {

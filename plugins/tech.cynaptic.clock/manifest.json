@@ -1,7 +1,7 @@
 {
   "id": "tech.cynaptic.clock",
   "name": "Clock",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "summary": "The current time, digital or analog, in this Mac's time zone or any city's.",
   "author": "Cynaptic",
   "symbol": "clock",

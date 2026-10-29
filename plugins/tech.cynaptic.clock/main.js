@@ -1,14 +1,16 @@
 /**
- * Clock: the current time in a tab, in the Mac's time zone or a city's, digital or analog. Each
- * tab keeps its look and zone in its state (state.js). The logic is in clock.js, zones.js and
- * face.js, and the settings panel in panel.js; this module draws the clock and keeps it ticking.
+ * Clock: the current time in a tab, in the Mac's time zone or a city's, digital or analog, with
+ * a name above it and its zone under it if the user likes. Each tab keeps its settings in its
+ * state (state.js). The logic is in clock.js, zones.js and face.js, and the settings panel in
+ * panel.js; this module draws the clock and keeps it ticking.
  */
 import {
-  machineTime, macPrefersTwelveHour, nextTickDelay, relationText, systemZone, timeParts, widestTimeParts, zoneTime,
+  machineTime, macPrefersTwelveHour, nextTickDelay, relationText, systemZone, timeParts, widestTimeParts, zoneLine,
+  zoneTime,
 } from './clock.js';
 import { dialNumerals, dialTicks, fitFontSize, handAngles } from './face.js';
 import { setUpPanel } from './panel.js';
-import { parseState, stateFor, usesTwelveHour } from './state.js';
+import { parseState, showsAmPm, showsZone, stateFor, usesTwelveHour } from './state.js';
 import { cityName } from './zones.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,9 +25,12 @@ let macTwelveHour = macPrefersTwelveHour(brink.locale);
 
 const zone = () => settings.zone ?? macZone;
 const twelveHour = () => usesTwelveHour(settings, macTwelveHour);
+const amPm = () => showsAmPm(settings, macTwelveHour);
+/** The tab's name as Brink shows it: the city, or the plugin's name for the Mac's zone. */
+const tabName = () => (settings.zone ? cityName(settings.zone) : 'Clock');
 
 const panel = setUpPanel({
-  current: () => ({ settings, macZone, twelveHour: twelveHour() }),
+  current: () => ({ settings, macZone, twelveHour: twelveHour(), amPm: amPm(), showZone: showsZone(settings), tabName: tabName() }),
   change,
 });
 
@@ -44,7 +49,10 @@ function change(changes) {
 let sentTitle;
 let sentStatus;
 
-/** The tab's title is the city (Brink shows the plugin's name, Clock, for the Mac's zone); its status is the zone. */
+/**
+ * The tab's title is the city (Brink shows the plugin's name, Clock, for the Mac's zone), whatever
+ * the clock is called; its status is the zone.
+ */
 function updateTab() {
   const title = settings.zone ? cityName(settings.zone) : null;
   const status = settings.zone ?? `${macZone}, this Mac’s time zone`;
@@ -106,8 +114,9 @@ function drawAnalog(now, time) {
   $('minute-hand').setAttribute('transform', `rotate(${angles.minute})`);
   $('second-hand').setAttribute('transform', `rotate(${angles.second})`);
   $('second-hand').style.display = settings.seconds ? '' : 'none';
-  // Read aloud to the minute, whatever the hands show; AM or PM on the dial on a 12-hour clock.
-  const parts = timeParts(now, { zone: zone(), hour12: twelveHour(), seconds: false });
+  // AM or PM on the dial if it shows; read aloud to the minute, whatever the hands show, with AM
+  // or PM if the dial has it, else on a 24-hour clock.
+  const parts = timeParts(now, { zone: zone(), hour12: amPm(), seconds: false });
   $('analog-period').textContent = parts.period;
   if ($('analog').getAttribute('aria-label') !== parts.text) $('analog').setAttribute('aria-label', parts.text);
 }
@@ -121,13 +130,23 @@ function draw() {
   if (analog) drawAnalog(now, time);
   else drawDigital(now, time);
 
-  // For another zone than the Mac's, how it relates: "Tomorrow, +9 hours".
-  const relation = settings.zone && settings.zone !== macZone ? relationText(now, settings.zone, macZone) : '';
-  if ($('relation').textContent !== relation) $('relation').textContent = relation;
-  if ($('relation').hidden !== (relation === '')) {
-    $('relation').hidden = relation === '';
-    fit();
-  }
+  // The zone, "Tokyo (GMT+9)", and for another zone than the Mac's how it relates: "Tomorrow, +9 hours".
+  const showZone = showsZone(settings);
+  const relation = showZone && settings.zone && settings.zone !== macZone ? relationText(now, settings.zone, macZone) : '';
+  const moved = [
+    showLine($('clock-name'), settings.name),
+    showLine($('zone-name'), showZone ? zoneLine(now, zone()) : ''),
+    showLine($('relation'), relation),
+  ].includes(true);
+  if (moved) fit();
+}
+
+/** Puts text in one of the lines round the clock, hiding it when there's none. True if it came or went. */
+function showLine(line, text) {
+  if (line.textContent !== text) line.textContent = text;
+  if (line.hidden === (text === '')) return false;
+  line.hidden = text === '';
+  return true;
 }
 
 /** Sizes the digital look's digits to the tab, for the widest time this look shows, so they don't jump at 10:00. */
@@ -139,7 +158,9 @@ function fit() {
   const style = getComputedStyle(clock);
   const width = clock.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   let height = clock.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  if (!$('relation').hidden) height -= $('relation').offsetHeight + (parseFloat(style.rowGap) || 0);
+  for (const line of [$('clock-name'), $('zone-name'), $('relation')]) {
+    if (!line.hidden) height -= line.offsetHeight + (parseFloat(style.rowGap) || 0);
+  }
   const size = fitFontSize({ width, height }, { size: 100, width: measured.width, height: measured.height });
   clock.style.setProperty('--time-size', `${size}px`);
 }

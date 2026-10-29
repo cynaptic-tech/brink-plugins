@@ -79,15 +79,35 @@ body {
   display: none;
 }
 
-.relation {
+/* The lines round the clock: its name above, its zone and how it relates to the Mac's below. */
+.line {
+  max-width: 100%;
   margin: 0;
-  color: var(--muted);
+  overflow: hidden;
   font-size: clamp(1em, 5cqmin, 1.6em);
   text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.relation[hidden] {
+.line[hidden] {
   display: none;
+}
+
+/* Clear of the gear, which it can reach when the analog face fills the tab. */
+.clock-name {
+  max-width: calc(100% - 56px);
+  font-size: clamp(1.1em, 7cqmin, 2em);
+  font-weight: 500;
+}
+
+.relation {
+  color: var(--muted);
+}
+
+/* The zone and how it relates read as one. */
+.zone-name:not([hidden]) + .relation {
+  margin-top: -4px;
 }
 
 /* MARK: - The analog dial */
@@ -290,6 +310,11 @@ legend,
   gap: 6px;
 }
 
+/* Hours for the digital look, or AM/PM for the analog. */
+.settings [hidden] {
+  display: none;
+}
+
 input {
   font: inherit;
   accent-color: var(--accent);
@@ -301,9 +326,13 @@ input {
   min-height: 0;
 }
 
+.name-field input,
 .zone-picker input {
   box-sizing: border-box;
   width: 100%;
+}
+
+.zone-picker input {
   margin-bottom: 6px;
 }
 

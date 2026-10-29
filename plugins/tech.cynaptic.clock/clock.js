@@ -1,9 +1,10 @@
 /**
  * The clock's time keeping, apart from the page so that tests can run it in Node
- * (test/clock.test.mjs): the time in a zone, the time as the digital look shows it, how a zone
- * relates to the Mac's, and when the next tick is due. `Intl.DateTimeFormat` does the zones and
- * daylight saving time; there's no time zone data of our own.
+ * (test/clock.test.mjs): the time in a zone, the time as the digital look shows it, the zone's
+ * name and how it relates to the Mac's, and when the next tick is due. `Intl.DateTimeFormat` does
+ * the zones and daylight saving time; there's no time zone data of our own.
  */
+import { cityName } from './zones.js';
 
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
@@ -158,6 +159,38 @@ export function widestTimeParts({ hour12, seconds, locale }) {
 export function machineTime({ hour, minute, second }, seconds) {
   const pad = (value) => String(value).padStart(2, '0');
   return `${pad(hour)}:${pad(minute)}${seconds ? `:${pad(second)}` : ''}`;
+}
+
+// MARK: - The zone's name
+
+/** Formatters for zones' abbreviations, by locale and zone. */
+const abbreviationFormatters = new Map();
+
+/**
+ * A zone's abbreviation at `date`, as `locale` (the Mac's, when left out) writes it: "EDT" for
+ * New York in summer, "BST" for London in British English, "GMT+9" for a zone the locale has no
+ * name for. "" if `Intl` gives none.
+ */
+export function zoneAbbreviation(date, zone, locale) {
+  const key = JSON.stringify([locale ?? null, zone]);
+  let formatter = abbreviationFormatters.get(key);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { timeZone: zone, timeZoneName: 'short' });
+    abbreviationFormatters.set(key, formatter);
+  }
+  const name = formatter.formatToParts(date).find((part) => part.type === 'timeZoneName')?.value ?? '';
+  // A minus sign, as the picker's offsets have, not Intl's hyphen ("GMT−4").
+  return name.replace(/^(GMT|UTC)-/, `$1${MINUS}`);
+}
+
+/**
+ * The line naming a clock's zone at `date`: its city and abbreviation, "New York (EDT)" or
+ * "Tokyo (GMT+9)"; just the city when the abbreviation says no more ("UTC").
+ */
+export function zoneLine(date, zone, locale) {
+  const city = cityName(zone);
+  const abbreviation = zoneAbbreviation(date, zone, locale);
+  return abbreviation === '' || abbreviation === city ? city : `${city} (${abbreviation})`;
 }
 
 // MARK: - How a zone relates to the Mac's

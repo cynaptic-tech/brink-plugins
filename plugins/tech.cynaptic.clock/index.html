@@ -8,8 +8,10 @@
   <script type="module" src="main.js"></script>
 </head>
 <body>
-  <!-- The clock. Nothing here is a live region: a clock read aloud every second would be noise. -->
+  <!-- The clock: its name, the time, and its zone. Nothing here is a live region: a clock read
+       aloud every second would be noise. -->
   <main id="clock" class="clock digital-look" aria-label="Clock">
+    <p id="clock-name" class="line clock-name" hidden></p>
     <div class="face">
       <time id="digital" class="digital"><span id="digits"></span><span id="period" class="period"></span></time>
       <!-- The widest time this look shows, measured to size the digits; never seen. -->
@@ -28,7 +30,8 @@
         <g id="second-hand" class="second-hand"><line x1="0" y1="16" x2="0" y2="-82"></line><circle r="3"></circle></g>
       </svg>
     </div>
-    <p id="relation" class="relation" hidden></p>
+    <p id="zone-name" class="line zone-name" hidden></p>
+    <p id="relation" class="line relation" hidden></p>
   </main>
 
   <button id="gear" class="gear" type="button" popovertarget="settings" aria-expanded="false"
@@ -48,8 +51,13 @@
     </svg>
   </button>
 
-  <!-- The settings: this tab's look and time zone. A popover, so Escape and clicking outside close it. -->
+  <!-- The settings: this tab's name, look and time zone. A popover, so Escape and clicking outside close it. -->
   <div id="settings" class="settings" popover role="dialog" aria-label="Clock settings">
+    <div class="name-field">
+      <label class="legend" for="name">Name</label>
+      <input id="name" type="text" maxlength="40" autocomplete="off" spellcheck="false">
+    </div>
+
     <fieldset>
       <legend>Look</legend>
       <div class="segmented">
@@ -58,7 +66,8 @@
       </div>
     </fieldset>
 
-    <fieldset>
+    <!-- The digital look's clock; the analog look has AM/PM instead. -->
+    <fieldset id="hours-choice">
       <legend>Hours</legend>
       <div class="segmented">
         <label><input type="radio" name="hours" value="12"><span>12-hour</span></label>
@@ -66,7 +75,9 @@
       </div>
     </fieldset>
 
+    <label id="am-pm-choice" class="check" hidden><input id="am-pm" type="checkbox"> Show AM/PM</label>
     <label class="check"><input id="seconds" type="checkbox"> Show seconds</label>
+    <label class="check"><input id="show-zone" type="checkbox"> Show time zone</label>
 
     <div class="zone-picker">
       <label class="legend" for="zone-search">Time zone</label>

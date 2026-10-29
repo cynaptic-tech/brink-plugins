@@ -1,10 +1,12 @@
 /**
- * The clock's settings panel: the gear's popover, with the tab's look (digital or analog, 12- or
- * 24-hour, seconds) and its time zone, picked by city from a list searched by typing. The list is
- * a combobox: focus stays in the search field, the arrow keys move through the cities, and Return
- * picks one. The popover closes on Escape and on a click outside, as a menu does.
+ * The clock's settings panel: the gear's popover, with the clock's name, its look (digital or
+ * analog; 12- or 24-hour for digital, AM/PM for analog; seconds; its zone shown or not) and its
+ * time zone, picked by city from a list searched by typing. The list is a combobox: focus stays
+ * in the search field, the arrow keys move through the cities, and Return picks one. The popover
+ * closes on Escape and on a click outside, as a menu does.
  */
 import { formatOffset, zoneOffset } from './clock.js';
+import { cleanName } from './state.js';
 import { cityName, searchZones, zoneChoices } from './zones.js';
 
 const $ = (id) => document.getElementById(id);
@@ -16,9 +18,11 @@ const PAGE = 8;
 const MAC_CHOICE = Object.freeze({ zone: null, name: 'This Mac', nameKey: 'this mac', otherKey: 'local system' });
 
 /**
- * Sets up the panel. `current()` returns `{ settings, macZone, twelveHour }` as they are now;
- * `change(changes)` is called with the settings the user changed (`{ zone: 'Asia/Tokyo' }`).
- * Returns `{ refresh }`, for when something the panel shows changed elsewhere.
+ * Sets up the panel. `current()` returns `{ settings, macZone, twelveHour, amPm, showZone,
+ * tabName }` as they are now: the settings, the Mac's zone, what the settings that follow the Mac
+ * come to, and the tab's name (the name field's placeholder). `change(changes)` is called with
+ * the settings the user changed (`{ zone: 'Asia/Tokyo' }`). Returns `{ refresh }`, for when
+ * something the panel shows changed elsewhere.
  */
 export function setUpPanel({ current, change }) {
   const panel = $('settings');
@@ -56,21 +60,36 @@ export function setUpPanel({ current, change }) {
     }
   });
 
-  // MARK: - The look
+  // MARK: - The name and the look
+
+  // The name shows on the clock as it's typed. It doesn't rename the tab.
+  $('name').addEventListener('input', () => change({ name: cleanName($('name').value) }));
 
   for (const radio of panel.querySelectorAll('input[name="look"]')) {
-    radio.addEventListener('change', () => change({ look: radio.value }));
+    radio.addEventListener('change', () => {
+      change({ look: radio.value });
+      showLook(); // Hours for digital, AM/PM for analog.
+    });
   }
   for (const radio of panel.querySelectorAll('input[name="hours"]')) {
     radio.addEventListener('change', () => change({ hours: Number(radio.value) }));
   }
+  $('am-pm').addEventListener('change', () => change({ amPm: $('am-pm').checked }));
   $('seconds').addEventListener('change', () => change({ seconds: $('seconds').checked }));
+  $('show-zone').addEventListener('change', () => change({ showZone: $('show-zone').checked }));
 
   function showLook() {
-    const { settings, twelveHour } = current();
+    const { settings, twelveHour, amPm, showZone, tabName } = current();
+    // Not while it's being typed in, which would undo the spaces typed so far.
+    if (document.activeElement !== $('name')) $('name').value = settings.name;
+    $('name').placeholder = tabName;
     for (const radio of panel.querySelectorAll('input[name="look"]')) radio.checked = radio.value === settings.look;
     for (const radio of panel.querySelectorAll('input[name="hours"]')) radio.checked = radio.value === (twelveHour ? '12' : '24');
+    $('hours-choice').hidden = settings.look !== 'digital';
+    $('am-pm-choice').hidden = settings.look !== 'analog';
+    $('am-pm').checked = amPm;
     $('seconds').checked = settings.seconds;
+    $('show-zone').checked = showZone;
   }
 
   // MARK: - The time zone
