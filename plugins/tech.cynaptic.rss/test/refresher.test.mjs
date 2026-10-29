@@ -132,6 +132,23 @@ test('a permanent redirect updates the stored URL', async () => {
   assert.equal(stored.feeds[0].id, feedId(urls[0]));
 });
 
+test('a feed still at an http address moves to its https one once that works', async () => {
+  const { store, synced, local, clock } = await setUp();
+  const plain = 'http://d.example.com/feed';
+  const nothing = 'http://e.example.com/feed';
+  await store.importFeeds([{ url: plain, title: 'Dee', folder: null }, { url: nothing, title: 'Ee', folder: null }]);
+  const fetch = fakeFetch({ ...routes(), 'https://d.example.com/feed': { body: rss('d') } });
+  await createRefresher({ store, fetch, parseXML, local, tab: 't1', now: clock.now, sleep: quick }).refreshDue();
+  assert.ok(fetch.requests.every((request) => request.url.startsWith('https:')));
+  const stored = await synced.get(KEY.subscriptions);
+  const moved = stored.feeds.find((feed) => feed.id === feedId(plain));
+  assert.equal(moved.url, 'https://d.example.com/feed');
+  assert.equal(store.articlesOf(feedId(plain)).length, 1);
+  // The one whose https address doesn't answer stays as it was, saying why.
+  assert.equal(stored.feeds.find((feed) => feed.id === feedId(nothing)).url, nothing);
+  assert.equal(store.stateOf(feedId(nothing)).error, 'e.example.com doesn’t offer its feed over https, and Brink only reads feeds over https.');
+});
+
 test('with nothing kept for a feed, the request isn\'t conditional', async () => {
   const known = afterSuccess(null, { status: 200, headers: { etag: '"x"' } }, start - 60 * MINUTE, () => 0);
   const { store, local, clock } = await setUp({ states: { [urls[0]]: known } });

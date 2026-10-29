@@ -29,7 +29,8 @@ function feedURL(value) {
 /**
  * The feeds in an OPML file: `[{ url, title, site, folder }]`, in the file's order, `folder` being
  * the name of the outline the feed is in (the innermost, for outlines in outlines) or null. A feed
- * listed twice is kept once. Throws a `FeedError` if the text isn't OPML.
+ * listed twice is kept once. An http `url` stays one: it's fetched at its https address, and
+ * switched to it once that works (subscriptions.js). Throws a `FeedError` if the text isn't OPML.
  */
 export function parseOPML(text, { parseXML }) {
   const { root } = readXML(text, parseXML);

@@ -45,13 +45,15 @@ export function memoryArea() {
  * A `brink.fetch` answering from `routes`: a Map (or object) of URL to a response, or to a
  * function of the request's options returning one. A response is `{ status, body, headers,
  * redirects, url }`, `body` as text (it's given in base64, as asked); an `Error` with a `code`
- * rejects. Unknown URLs reject with `network`. `requests` lists what was asked for.
+ * rejects. An http URL rejects with `not-allowed`, as Brink refuses it, and unknown URLs with
+ * `network`. `requests` lists what was asked for.
  */
 export function fakeFetch(routes) {
   const table = routes instanceof Map ? routes : new Map(Object.entries(routes));
   const requests = [];
   const fetch = async (url, options = {}) => {
     requests.push({ url, options });
+    if (/^http:/i.test(url)) throw Object.assign(new Error('brink.fetch only goes to https URLs, not http:'), { code: 'not-allowed' });
     let answer = table.get(url);
     if (typeof answer === 'function') answer = answer(options);
     if (answer instanceof Error) throw answer;

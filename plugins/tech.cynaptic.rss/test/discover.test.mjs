@@ -72,7 +72,7 @@ test('a link that doesn\'t lead to a feed is passed over for the next', async ()
 
 test('the address to subscribe to is where permanent redirects lead', async () => {
   const fetch = fakeFetch({
-    'http://garden.example.com/feed': {
+    'https://garden.example.com/feed': {
       body: fixture('rss2.xml'),
       url: 'https://garden.example.com/feed/',
       redirects: [{ status: 301, url: 'https://garden.example.com/feed' }, { status: 301, url: 'https://garden.example.com/feed/' }],
@@ -84,6 +84,34 @@ test('the address to subscribe to is where permanent redirects lead', async () =
   });
   assert.equal((await findFeed('http://garden.example.com/feed', { fetch, parseXML })).url, 'https://garden.example.com/feed/');
   assert.equal((await findFeed('kitchen.example.com', { fetch, parseXML })).url, 'https://kitchen.example.com/feed.json');
+});
+
+test('an http address is fetched, and subscribed to, at its https address', async () => {
+  const fetch = fakeFetch({
+    'https://garden.example.com/feed/': { body: fixture('rss2.xml') },
+    'https://kitchen.example.com/': { body: '<link rel="alternate" type="application/feed+json" href="http://kitchen.example.com/feed.json">' },
+    'https://kitchen.example.com/feed.json': { body: fixture('feed.json') },
+  });
+  assert.equal((await findFeed('http://garden.example.com/feed/', { fetch, parseXML })).url, 'https://garden.example.com/feed/');
+  // A page's link to a feed over http too.
+  assert.equal((await findFeed('http://kitchen.example.com', { fetch, parseXML })).url, 'https://kitchen.example.com/feed.json');
+  assert.ok(fetch.requests.every((request) => request.url.startsWith('https:')));
+});
+
+test('when the https address doesn\'t work, the site doesn\'t offer its feed over https', async () => {
+  const plain = 'radio.example.com doesn’t offer its feed over https, and Brink only reads feeds over https.';
+  const toHTTP = Object.assign(new Error('redirected to http'), { code: 'not-allowed' });
+  const fetch = fakeFetch({
+    'https://www.radio.example.com/rss': toHTTP,
+    'https://radio.example.com/rss': { status: 404 },
+    'https://garden.example.com/': { body: '<link rel="alternate" type="application/rss+xml" href="http://radio.example.com/rss">' },
+  });
+  await assert.rejects(findFeed('http://www.radio.example.com/rss', { fetch, parseXML }), { name: 'FeedError', message: plain });
+  await assert.rejects(findFeed('http://radio.example.com/rss', { fetch, parseXML }), { name: 'FeedError', message: plain });
+  await assert.rejects(findFeed('http://radio.example.com/nothing-here', { fetch, parseXML }), { name: 'FeedError', message: plain });
+  await assert.rejects(findFeed('garden.example.com', { fetch, parseXML }), { name: 'FeedError', message: plain });
+  // An https address that fails says why, as before.
+  await assert.rejects(findFeed('https://radio.example.com/rss', { fetch, parseXML }), { name: 'FeedError', message: /404/ });
 });
 
 test('what goes wrong is a FeedError saying so', async () => {

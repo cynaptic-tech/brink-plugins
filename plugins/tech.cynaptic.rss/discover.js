@@ -1,10 +1,12 @@
 /**
  * Adding a feed from what the user pastes: a feed's address, or a site's, whose page names its
- * feed in `<link rel="alternate">`. Tested in test/discover.test.mjs.
+ * feed in `<link rel="alternate">`. Brink fetches only over https, so an http address (typed, or
+ * a page's link) is switched to https; if that doesn't work, the site doesn't offer its feed over
+ * https, and the message says so. Tested in test/discover.test.mjs.
  */
 import { decodeEntities } from './text.js';
-import { FeedError, parseFeed, webURL } from './feed.js';
-import { movedURL, request, statusMessage } from './fetching.js';
+import { FeedError, httpsURL, isHTTP, parseFeed, webURL } from './feed.js';
+import { movedURL, noHTTPSMessage, request, statusMessage } from './fetching.js';
 
 /** The `type`s of `<link rel="alternate">` that name feeds. Plain JSON comes last: WordPress names its API with it too. */
 const FEED_TYPES = [
@@ -17,9 +19,9 @@ const PAGE_SCAN_LIMIT = 512 * 1024;
 const CANDIDATE_LIMIT = 3;
 
 /**
- * What the user typed, as a URL to fetch: `example.com` gets `https://`, and `feed:` URLs
- * (`feed://example.com/rss`, `feed:https://…`) lose their scheme. Throws a `FeedError` if it
- * isn't a web address.
+ * What the user typed, as a URL: `example.com` gets `https://`, and `feed:` URLs
+ * (`feed://example.com/rss`, `feed:https://…`) lose their scheme. An http address stays one here;
+ * `findFeed` fetches its https address. Throws a `FeedError` if it isn't a web address.
  */
 export function normalizeInput(input) {
   let text = String(input ?? '').trim().replace(/^<(.*)>$/, '$1').replace(/^["'](.*)["']$/, '$1').trim();
@@ -81,25 +83,35 @@ function readFeed(response, parseXML) {
   }
 }
 
-/** Fetches `url` for adding; a status other than 200 is a `FeedError`. */
+/**
+ * Fetches `url` for adding, at its https address; a status other than 200 is a `FeedError`. For
+ * an http `url`, any failure is that the site doesn't offer the feed over https.
+ */
 async function fetchForAdding(fetch, url) {
-  const response = await request(fetch, url);
-  if (response.status !== 200) throw new FeedError(statusMessage(response.status));
+  const address = httpsURL(url);
+  let response;
+  try {
+    response = await request(fetch, address);
+  } catch (error) {
+    if (isHTTP(url) && error instanceof FeedError) throw new FeedError(noHTTPSMessage(address));
+    throw error;
+  }
+  if (response.status !== 200) throw new FeedError(isHTTP(url) ? noHTTPSMessage(address) : statusMessage(response.status));
   return response;
 }
 
 /**
  * Finds the feed for what the user pasted: fetches it, and if it's a page rather than a feed,
  * the feeds it links to, in turn, until one reads. Resolves to `{ url, feed, response }`: `url`
- * is the address to subscribe to (where any permanent redirects led), `feed` what parseFeed read,
- * and `response` the feed's response (for its validators). Rejects with a `FeedError` saying what
- * went wrong.
+ * is the address to subscribe to (https, where any permanent redirects led), `feed` what
+ * parseFeed read, and `response` the feed's response (for its validators). Rejects with a
+ * `FeedError` saying what went wrong.
  */
 export async function findFeed(input, { fetch, parseXML }) {
   const url = normalizeInput(input);
   const page = await fetchForAdding(fetch, url);
   const direct = readFeed(page, parseXML);
-  if (direct) return { url: movedURL(page.redirects) ?? url, feed: direct, response: page };
+  if (direct) return { url: movedURL(page.redirects) ?? httpsURL(url), feed: direct, response: page };
 
   const candidates = findFeedLinks(page.text, page.url).slice(0, CANDIDATE_LIMIT);
   if (candidates.length === 0) throw new FeedError(`No feed was found at ${new URL(page.url).hostname}.`);
@@ -108,7 +120,7 @@ export async function findFeed(input, { fetch, parseXML }) {
     try {
       const response = await fetchForAdding(fetch, candidate.url);
       const feed = readFeed(response, parseXML);
-      if (feed) return { url: movedURL(response.redirects) ?? candidate.url, feed, response };
+      if (feed) return { url: movedURL(response.redirects) ?? httpsURL(candidate.url), feed, response };
     } catch (error) {
       if (!(error instanceof FeedError)) throw error;
       problem = error;

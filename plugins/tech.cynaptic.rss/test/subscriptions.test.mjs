@@ -5,8 +5,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { feedId } from '../ids.js';
 import {
-  addFeed, addFolder, describeFeed, emptySubscriptions, feedName, feedsInFolder, folderNamed, iconURL, importFeeds, moveFeed,
-  newFolderName, normalizeSubscriptions, removeFeed, removeFolder, renameFeed, renameFolder, setFeedURL, sortedFeeds,
+  addFeed, addFolder, describeFeed, emptySubscriptions, feedName, feedWithURL, feedsInFolder, folderNamed, iconURL, importFeeds,
+  moveFeed, newFolderName, normalizeSubscriptions, removeFeed, removeFolder, renameFeed, renameFolder, setFeedURL, sortedFeeds,
 } from '../subscriptions.js';
 
 const sample = () => {
@@ -26,8 +26,17 @@ test('a feed added gets its ID from its URL', () => {
   });
 });
 
-test('a feed can\'t be added twice', () => {
+test('a feed can\'t be added twice, nor at its http address', () => {
   assert.throws(() => addFeed(sample(), { url: 'https://a.example.com/feed' }));
+  assert.throws(() => addFeed(sample(), { url: 'http://a.example.com/feed' }));
+});
+
+test('an http address and its https one are the same feed', () => {
+  const list = addFeed(sample(), { url: 'http://old.example.com/rss' });
+  assert.equal(feedWithURL(list, 'https://old.example.com/rss'), list.feeds[3]);
+  assert.equal(feedWithURL(list, 'http://old.example.com/rss'), list.feeds[3]);
+  assert.equal(feedWithURL(list, 'http://a.example.com/feed').title, 'alpha');
+  assert.equal(feedWithURL(list, 'https://old.example.com/other'), null);
 });
 
 test('a feed added to a folder that isn\'t there is in none', () => {
@@ -45,6 +54,9 @@ test('a feed\'s icon is its site\'s favicon', () => {
   assert.equal(iconURL({ site: 'https://www.example.com/blog/', url: 'https://feeds.example.net/x' }), 'https://www.example.com/favicon.ico');
   assert.equal(iconURL({ site: null, url: 'https://feeds.example.net/x' }), 'https://feeds.example.net/favicon.ico');
   assert.equal(iconURL({ site: null, url: 'not a url' }), null);
+  // Over https, whatever the site's address: images load only over https.
+  assert.equal(iconURL({ site: 'http://www.example.com/', url: 'http://feeds.example.net/x' }), 'https://www.example.com/favicon.ico');
+  assert.equal(iconURL({ site: null, url: 'http://feeds.example.net:8080/x' }), 'https://feeds.example.net:8080/favicon.ico');
 });
 
 test('feeds are listed by folder name, then by name, then those in no folder', () => {
@@ -111,6 +123,18 @@ test('importing makes folders by name and skips feeds already there', () => {
   assert.equal(skipped, 1);
   assert.deepEqual(list.folders.map((folder) => [folder.id, folder.name]), [['news', 'News'], ['fun', 'comics'], ['made-1', 'Sports']]);
   assert.deepEqual(list.feeds.slice(3).map((feed) => feed.folder), ['news', 'made-1', 'made-1', null]);
+});
+
+test('importing keeps an http address, and skips one already subscribed at https', () => {
+  const { list, added, skipped } = importFeeds(sample(), [
+    { url: 'http://a.example.com/feed', title: 'again', folder: null },
+    { url: 'http://h.example.com/feed', title: 'Eta', site: 'http://h.example.com/', folder: null },
+  ], () => 'unused');
+  assert.equal(added, 1);
+  assert.equal(skipped, 1);
+  assert.deepEqual(list.feeds.at(-1), {
+    id: feedId('http://h.example.com/feed'), url: 'http://h.example.com/feed', title: 'Eta', site: 'http://h.example.com/', folder: null,
+  });
 });
 
 test('a stored list is read safely', () => {

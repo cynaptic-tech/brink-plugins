@@ -3,8 +3,11 @@
  * the network: the request (conditional, and asking for the bytes so a feed's own encoding
  * declaration can be honored), what each answer means, and the messages a feed's row shows.
  * Tested in test/fetching.test.mjs.
+ *
+ * Brink fetches only over https. A feed at an http address is fetched at its https one, and if
+ * that doesn't work, the message says the site doesn't offer its feed over https.
  */
-import { FeedError, parseFeed } from './feed.js';
+import { FeedError, httpsURL, isHTTP, parseFeed } from './feed.js';
 import { afterFailure, afterGone, afterSuccess, retryAfterWait } from './schedule.js';
 
 /** What a feed request accepts: feeds first, then XML and JSON, then a page (to find its feed). */
@@ -61,6 +64,17 @@ export function statusMessage(status) {
   if (status === 429) return 'The site asked Brink to slow down (429).';
   if (status >= 500) return `The site had a problem (${status}).`;
   return `The site answered with an error (${status}).`;
+}
+
+/** The message for a feed at an http address whose https address doesn't work. */
+export function noHTTPSMessage(url) {
+  let site;
+  try {
+    site = new URL(url).hostname.replace(/^www\./, '');
+  } catch {
+    site = 'The site';
+  }
+  return `${site} doesn’t offer its feed over https, and Brink only reads feeds over https.`;
 }
 
 /** A message for a `brink.fetch` that failed, from its error's `code` (its `message` is for developers). */
@@ -120,37 +134,46 @@ export function movedURL(redirects) {
  *
  * - `state`: its new fetch state (schedule.js).
  * - `feed`: what parseFeed read, when there's something new (a 200); null otherwise.
- * - `url`: where the feed has moved for good, if it has and the new address answered; else null.
+ * - `url`: where the feed has moved for good, if it has and the new address answered; for a feed
+ *   at an http address, its https address once that works; else null.
+ *
+ * A feed at an http address hasn't yet been fetched over https: whatever goes wrong with its
+ * https address (410 included, as the http one may live on) is that the site doesn't offer it.
  */
 export async function fetchFeed(subscription, previous, { fetch, parseXML, now, random = Math.random }) {
+  const address = httpsURL(subscription.url);
+  const switching = isHTTP(subscription.url);
   const headers = {};
   if (previous?.etag) headers['If-None-Match'] = previous.etag;
   if (previous?.modified) headers['If-Modified-Since'] = previous.modified;
 
+  const failed = (message, time, retryAfter = null) => ({
+    state: afterFailure(previous, { message: switching ? noHTTPSMessage(address) : message, retryAfter }, time, random),
+    feed: null,
+    url: null,
+  });
   let response;
   try {
-    response = await request(fetch, subscription.url, headers);
+    response = await request(fetch, address, headers);
   } catch (error) {
-    return { state: afterFailure(previous, { message: failureMessage(error) }, now(), random), feed: null, url: null };
+    return failed(failureMessage(error), now());
   }
   const time = now();
-  const failed = (message, retryAfter = null) => ({
-    state: afterFailure(previous, { message, retryAfter }, time, random), feed: null, url: null,
-  });
   const { status } = response;
+  const moved = movedURL(response.redirects) ?? (switching ? address : null);
 
-  if (status === 410) return { state: afterGone(previous, time), feed: null, url: null };
+  if (status === 410 && !switching) return { state: afterGone(previous, time), feed: null, url: null };
   if (status === 429 || status === 503) {
-    return failed(statusMessage(status), retryAfterWait(response.headers['retry-after'], time));
+    return failed(statusMessage(status), time, retryAfterWait(response.headers['retry-after'], time));
   }
-  if (status === 304) return { state: afterSuccess(previous, response, time, random), feed: null, url: movedURL(response.redirects) };
-  if (status !== 200) return failed(statusMessage(status));
+  if (status === 304) return { state: afterSuccess(previous, response, time, random), feed: null, url: moved };
+  if (status !== 200) return failed(statusMessage(status), time);
 
   let feed;
   try {
     feed = parseFeed(response.text, { url: response.url, parseXML });
   } catch (error) {
-    return failed(failureMessage(error));
+    return failed(failureMessage(error), time);
   }
-  return { state: afterSuccess(previous, response, time, random), feed, url: movedURL(response.redirects) };
+  return { state: afterSuccess(previous, response, time, random), feed, url: moved };
 }

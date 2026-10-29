@@ -37,7 +37,10 @@ const ATOM = [NS.atom, NS.atom03];
 const DC = [NS.dc];
 const CONTENT = [NS.content];
 
-/** `value` as an absolute http or https URL (resolved against `base`), or null. */
+/**
+ * `value` as an absolute http or https URL (resolved against `base`), or null. Links to articles
+ * keep either, as the browser opens both; feeds are fetched over https (`httpsURL`).
+ */
 export function webURL(value, base) {
   if (typeof value !== 'string' || value.trim() === '') return null;
   try {
@@ -47,6 +50,16 @@ export function webURL(value, base) {
   } catch {
     return null;
   }
+}
+
+/** Whether a URL is plain http, which Brink doesn't fetch. */
+export function isHTTP(url) {
+  return /^http:/i.test(url);
+}
+
+/** The https address for a web URL: an http one with its scheme switched ("http://a/b" is "https://a/b"); others as they are. */
+export function httpsURL(url) {
+  return isHTTP(url) ? `https:${url.slice('http:'.length)}` : url;
 }
 
 /** A finished item: its ID, and its title and summary cut to size. An item with no title borrows its summary's start. */

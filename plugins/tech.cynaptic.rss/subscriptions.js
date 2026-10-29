@@ -13,7 +13,11 @@
  *   now; `title` is the name it shows (the feed's own until it's renamed); `site` is its home
  *   page, for its icon; `folder` is a folder's ID, or null.
  * - Folders hold feeds, one level deep.
+ * - Feeds are fetched over https only. A `url` that's still http (subscribed in 1.0.0, or
+ *   imported from OPML) is fetched at its https address, and switched to it once that works
+ *   (fetching.js); an http address and its https one are the same feed.
  */
+import { httpsURL } from './feed.js';
 import { feedId } from './ids.js';
 
 /** A list with no feeds. */
@@ -57,10 +61,13 @@ export function feedName(feed) {
   }
 }
 
-/** A feed's icon: its site's `/favicon.ico` (its feed's host's, when it has no site). */
+/**
+ * A feed's icon: its site's `/favicon.ico` (its feed's host's, when it has no site), over https,
+ * as a page's images load only over https.
+ */
 export function iconURL(feed) {
   try {
-    return new URL('/favicon.ico', feed.site ?? feed.url).href;
+    return httpsURL(new URL('/favicon.ico', feed.site ?? feed.url).href);
   } catch {
     return null;
   }
@@ -71,9 +78,10 @@ export function feedWithId(list, id) {
   return list.feeds.find((feed) => feed.id === id) ?? null;
 }
 
-/** The feed fetched from `url`, or null. */
+/** The feed fetched from `url` (or from its https address, the same feed), or null. */
 export function feedWithURL(list, url) {
-  return list.feeds.find((feed) => feed.url === url) ?? null;
+  const wanted = httpsURL(url);
+  return list.feeds.find((feed) => httpsURL(feed.url) === wanted) ?? null;
 }
 
 /** The folder with `id`, or null. */

@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { decodeBody, failureMessage, fetchFeed, movedURL, statusMessage } from '../fetching.js';
+import { decodeBody, failureMessage, fetchFeed, movedURL, noHTTPSMessage, statusMessage } from '../fetching.js';
 import { afterSuccess, HOUR } from '../schedule.js';
 import { fakeFetch, fixture } from './support/fakes.mjs';
 import { parseXML } from './support/xml.mjs';
@@ -115,6 +115,37 @@ test('429 and 503 wait out Retry-After', async () => {
   const unavailable = await fetchFeed(feed, null, { fetch: fakeFetch({ [feed.url]: { status: 503 } }), parseXML, now });
   assert.equal(unavailable.state.retryUntil, null);
   assert.equal(unavailable.state.failures, 1);
+});
+
+test('a feed at an http address is fetched at its https one, and moves there once that works', async () => {
+  const old = { id: 'f2', url: 'http://garden.example.com/feed/' };
+  const fetch = fakeFetch({ [feed.url]: { body: rss } });
+  const result = await fetchFeed(old, null, { fetch, parseXML, now });
+  assert.deepEqual(fetch.requests.map((request) => request.url), [feed.url]);
+  assert.equal(result.feed.items.length, 3);
+  assert.equal(result.url, feed.url);
+  // A 304 works too, and a permanent redirect from the https address wins.
+  assert.equal((await fetchFeed(old, null, { fetch: fakeFetch({ [feed.url]: { status: 304 } }), parseXML, now })).url, feed.url);
+  const moved = fakeFetch({ [feed.url]: { body: rss, url: 'https://new.example.com/feed', redirects: [{ status: 301, url: 'https://new.example.com/feed' }] } });
+  assert.equal((await fetchFeed(old, null, { fetch: moved, parseXML, now })).url, 'https://new.example.com/feed');
+});
+
+test('a feed at an http address whose https one doesn\'t work: the site doesn\'t offer it over https', async () => {
+  const old = { id: 'f2', url: 'http://www.garden.example.com/feed/' };
+  const plain = 'garden.example.com doesn’t offer its feed over https, and Brink only reads feeds over https.';
+  assert.equal(noHTTPSMessage('https://www.garden.example.com/feed/'), plain);
+  const address = 'https://www.garden.example.com/feed/';
+  const toHTTP = Object.assign(new Error('redirected to http'), { code: 'not-allowed' });
+  for (const answer of [toHTTP, { status: 404 }, { status: 503 }, { body: '<!DOCTYPE html><html></html>' }, undefined]) {
+    const result = await fetchFeed(old, null, { fetch: fakeFetch(answer ? { [address]: answer } : {}), parseXML, now });
+    assert.equal(result.state.error, plain);
+    assert.equal(result.state.failures, 1);
+    assert.equal(result.url, null);
+  }
+  // 410 on the https address says nothing of the http one: the feed isn't marked gone.
+  const gone = await fetchFeed(old, null, { fetch: fakeFetch({ [address]: { status: 410 } }), parseXML, now });
+  assert.equal(gone.state.gone, false);
+  assert.equal(gone.state.error, plain);
 });
 
 test('a network failure, and a page that isn\'t a feed, are failures with messages', async () => {
