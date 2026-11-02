@@ -31,7 +31,8 @@ const INDEX_TEMPLATE = `{{! The listing. }}
 <p>Updated {{updated}}</p>
 `;
 
-const PLUGIN_TEMPLATE = `<h1>{{name}}</h1>
+const PLUGIN_TEMPLATE = `<link rel="canonical" href="{{page}}">
+<h1>{{name}}</h1>
 <p>{{summary}}</p>
 <p>{{author}} · {{version}} · {{sizeText}} · {{#network}}network{{/network}}{{^network}}no network{{/network}}</p>
 <p><a href="{{download}}">{{zip}}</a> {{sha256}}</p>
@@ -198,7 +199,7 @@ describe('publishing', () => {
     assert.equal(SITE, 'https://brinkbar.com/plugins/');
 
     const page = await readFile(out(setup, 'com.example.weather', 'index.html'), 'utf8');
-    assert.match(page, /^<h1>Weather<\/h1>\n<p>Rain &amp; shine, &lt;today&gt;\.<\/p>\n<p>Example · 1\.0\.0 · \d+ bytes · no network<\/p>/);
+    assert.match(page, /^<link rel="canonical" href="https:\/\/www\.brinkbar\.com\/plugins\/com\.example\.weather\/">\n<h1>Weather<\/h1>\n<p>Rain &amp; shine, &lt;today&gt;\.<\/p>\n<p>Example · 1\.0\.0 · \d+ bytes · no network<\/p>/);
     const zipLink = `<a href="${SITE}com.example.weather/com.example.weather-1.0.0.zip">com.example.weather-1.0.0.zip</a>`;
     assert.ok(page.includes(zipLink), page);
     assert.match(page, /<\/a> [0-9a-f]{64}<\/p>\n$/);
@@ -259,6 +260,13 @@ describe('publishing', () => {
     assert.equal(index.generated, '2026-11-02T17:05:09Z');
     assert.equal(index.plugins[0].version, '1.1.0');
     assert.equal(index.plugins[0].download, `${SITE}com.example.weather/com.example.weather-1.1.0.zip`);
+  });
+
+  test('refuses to date a changed index before the published one (a clock set back)', async () => {
+    const setup = await setUp();
+    await run(setup, { now: LATER });
+    await writePackage(setup, 'com.example.weather', { version: '1.1.0' });
+    await assertRefuses(setup, /clock says 2026-10-28T09:30:00Z, before the published index's date, 2026-11-02T17:05:09Z/);
   });
 
   test('refuses a version lower than the published one', async () => {

@@ -74,7 +74,7 @@ test/             tests, run with `node --test`; not part of what's installed
 | `entry` | string | The page a tab loads, a path in the package. Optional; `index.html` when left out. |
 | `brinkAPI` | number | The API version the plugin is written for: `1`. |
 | `minimumBrink` | string | The oldest Brink it runs in, `0.2.0` or later. |
-| `network` | boolean | `true` if it uses `brink.fetch`. Brink's Settings and the plugin's page on brinkbar.com show it. |
+| `network` | boolean | `true` if it uses `brink.fetch`. Brink's Settings and the plugin's page on brinkbar.com show it. It turns `brink.fetch` on and off; it doesn't stop a page loading images and media from https sites (see [Content Security Policy](#content-security-policy)). |
 | `ageRating` | string | `"4+"`. The repository takes nothing rated higher than Brink. |
 
 No other fields are allowed. Brink doesn't offer a plugin whose `brinkAPI` or `minimumBrink` is
@@ -117,7 +117,8 @@ What it means for a plugin:
   files. For anything else, use [`brink.fetch`](#brinkfetch).
 - **Images and media from any site over https**, so `<img src="https://…">` and favicons work.
   Over plain `http:` they don't load: Brink fetches nothing over http. Fonts come from the
-  package.
+  package. This holds with `"network": false` too, so an image's address could carry data to
+  a site: review is what keeps a plugin from doing that (CONTRIBUTING.md, rule 4).
 - **No frames, plugins or form posts.** Handle a form's `submit` event in script and call
   `preventDefault()`.
 - **Workers** load from the package.

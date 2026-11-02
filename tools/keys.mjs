@@ -6,8 +6,9 @@
  *
  * Usage:
  *   node tools/keys.mjs generate <file>   makes a key pair, writes the private key to <file> (a new
- *                                         file only you can read) and prints the public key. Keep
- *                                         the file's contents somewhere safe, then delete it.
+ *                                         file only you can read, outside this repository) and
+ *                                         prints the public key. Keep the file's contents somewhere
+ *                                         safe, then delete it.
  *   node tools/keys.mjs check             asks for the private key (or reads it from standard input)
  *                                         and says whether its public key is the one Brink holds
  *
@@ -16,7 +17,10 @@
  */
 import crypto from 'node:crypto';
 import { writeFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 /** The public key Brink holds (raw, base64). Publishing signs only with the private key that matches it. */
 export const PUBLIC_KEY = 'Dia83/PR02rcDFgXMl7J7smfJwPnk1xpD1qXoklK9hs=';
@@ -124,6 +128,12 @@ export function check(stored, publicKey = PUBLIC_KEY) {
  * by this user. Returns the public key (raw, base64).
  */
 export function generate(file) {
+  // Not inside the repository, where a stray `git add` would commit it.
+  const relative = path.relative(repoRoot, path.resolve(file));
+  const outside = relative === '..' || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative);
+  if (!outside) {
+    throw new Error(`${file} is inside the repository, where it could be committed. Write it somewhere else; nothing was written.`);
+  }
   const { privateKey, publicKey } = generateKeyPair();
   try {
     writeFileSync(file, `${privateKey}\n`, { flag: 'wx', mode: 0o600 });

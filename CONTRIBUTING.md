@@ -33,7 +33,10 @@ Every plugin, and every update to one, is read in full before it's published.
    mature or suggestive themes, profanity or gambling. A plugin that shows what the user adds
    (feeds, bookmarks) shows it as text and links, and opens pages in the browser.
 3. **`network` declared when used.** A plugin that calls `brink.fetch` has `"network": true` in
-   its manifest, and one that doesn't has `false`.
+   its manifest, and one that doesn't has `false`. A plugin with `false` can still load images
+   and media from https sites (Brink allows them for favicons and remote pictures), so review
+   reads every image and media address it makes: one built from the user's data is a request
+   that carries it out, against rule 4.
 4. **No tracking.** No analytics, telemetry, advertising, fingerprinting or crash reporting; no
    request that tells anyone how the plugin is used. A plugin's requests go to the sites the
    user reads, and nowhere else.

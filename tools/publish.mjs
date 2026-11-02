@@ -21,8 +21,8 @@
  *
  * The same files always make the same zip, and an unchanged index keeps its date, so publishing
  * again with nothing changed changes nothing. It refuses, writing nothing, when a published
- * version's files have changed (raise the version), a version goes down, or a published plugin's
- * package is gone (pull it instead). Old versions' zips stay: a Brink holding an older index can
+ * version's files have changed (raise the version), a version goes down, a published plugin's
+ * package is gone (pull it instead), or this Mac's clock is behind the published index's date. Old versions' zips stay: a Brink holding an older index can
  * still download what that index names.
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -36,8 +36,14 @@ import { checkPackage, compareVersions, listPackages } from './validate.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-/** Where the plugins are on the web: the listing, and each plugin's page and zip under it. */
+/**
+ * Where the plugins are on the web: the listing, and each plugin's page and zip under it. The
+ * signed index names them on brinkbar.com, the only host Brink accepts, which serves the index and
+ * zips itself and sends browsers to www.
+ */
 export const SITE = 'https://brinkbar.com/plugins/';
+/** The plugin pages' canonical address, for their canonical links: the site's canonical host is www. */
+export const PAGES = 'https://www.brinkbar.com/plugins/';
 /** The version of index.json's format, which Brink checks. */
 export const INDEX_FORMAT = 1;
 /** The page templates, in the brink-www checkout. */
@@ -129,6 +135,12 @@ export async function publish({
   // An unchanged index keeps its date, so it's the same bytes with the same signature.
   const unchanged = published.index !== null && JSON.stringify(published.index.plugins) === JSON.stringify(entries);
   const generated = unchanged ? published.index.generated : timestamp(now);
+  // Brink refuses an index older than the one it holds, so a changed index can't be dated before
+  // the published one: a clock set back would publish an index every up-to-date Brink rejects.
+  if (!unchanged && published.index !== null && generated < published.index.generated) {
+    throw new PublishError(`This Mac's clock says ${generated}, before the published index's date, ` +
+      `${published.index.generated}. Check the clock. Nothing was published.`);
+  }
   const index = `${JSON.stringify({ format: INDEX_FORMAT, generated, plugins: entries }, null, 2)}\n`;
 
   let key;
@@ -294,7 +306,7 @@ function describeChanges(before, entries) {
  * `sizeText` ("14 KB").
  */
 function pageValues(entry) {
-  return { ...entry, path: `/plugins/${entry.id}/`, zip: `${entry.id}-${entry.version}.zip`, sizeText: formatSize(entry.size) };
+  return { ...entry, path: `/plugins/${entry.id}/`, page: `${PAGES}${entry.id}/`, zip: `${entry.id}-${entry.version}.zip`, sizeText: formatSize(entry.size) };
 }
 
 /** `date` in ISO 8601, in UTC, to the second: 2026-10-28T09:30:00Z. */

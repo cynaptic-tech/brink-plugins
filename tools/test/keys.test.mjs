@@ -123,4 +123,12 @@ describe('making a key', () => {
     assert.throws(() => generate(file), /already exists; nothing was written/);
     assert.equal(await readFile(file, 'utf8'), 'kept\n');
   });
+
+  test('generate refuses a file inside the repository, where it could be committed', async () => {
+    const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..', '..');
+    for (const file of [path.join(repo, 'signing-key.txt'), path.join(repo, 'tools', 'key.txt'), path.join(repo, '..foo', 'key.txt')]) {
+      assert.throws(() => generate(file), /is inside the repository, where it could be committed/);
+      await assert.rejects(stat(file), { code: 'ENOENT' });
+    }
+  });
 });

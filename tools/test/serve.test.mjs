@@ -44,10 +44,10 @@ async function start(packageDir, fetchOptions) {
   return { base, stop: () => new Promise((resolve) => server.close(resolve)) };
 }
 
-/** A raw GET, for paths fetch() would tidy up (like /../). */
-function rawGet(base, pathname) {
+/** A raw GET, for paths fetch() would tidy up (like /../) and Host headers it won't send. */
+function rawGet(base, pathname, host) {
   return new Promise((resolve, reject) => {
-    http.get(`${base}${pathname}`, (res) => {
+    http.get(`${base}${pathname}`, host ? { headers: { host } } : {}, (res) => {
       res.resume();
       res.on('end', () => resolve(res.statusCode));
     }).on('error', reject);
@@ -104,6 +104,14 @@ describe('serving a package', () => {
     assert.equal(await rawGet(base, '/../outside.txt'), 404);
     assert.equal(await rawGet(base, '/%2e%2e/outside.txt'), 404);
     assert.equal(await rawGet(base, '/..%2foutside.txt'), 404);
+  });
+
+  test('only requests addressed to 127.0.0.1 or localhost are answered (no DNS rebinding)', async () => {
+    const port = new URL(base).port;
+    assert.equal(await rawGet(base, '/index.html', `localhost:${port}`), 200);
+    assert.equal(await rawGet(base, '/index.html', `rebound.example:${port}`), 403);
+    assert.equal(await rawGet(base, '/__brink/info', `rebound.example:${port}`), 403);
+    assert.equal(await rawGet(base, '/index.html', '127.0.0.1'), 403);
   });
 
   test('info has the manifest and what the validator finds', async () => {

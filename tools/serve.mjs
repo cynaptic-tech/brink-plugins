@@ -15,7 +15,8 @@
  * - `/__brink/fetch`: `brink.fetch`, with Brink's rules (tools/lib/brink-fetch.mjs).
  * - `/__brink/info`: the manifest and what the validator finds wrong, for the harness page.
  *
- * It listens on 127.0.0.1 only, and `/__brink/fetch` only answers the harness's own pages.
+ * It listens on 127.0.0.1 only and answers only requests addressed to 127.0.0.1 or localhost (so a
+ * site made to resolve there can't use it), and `/__brink/fetch` only answers the harness's own pages.
  */
 import { readFile, realpath, stat } from 'node:fs/promises';
 import http from 'node:http';
@@ -44,6 +45,13 @@ export function createHarnessServer({ packageDir, harnessDir = defaultHarnessDir
 
   return http.createServer(async (req, res) => {
     try {
+      // Only requests addressed to this machine by name: a site whose name is made to point at
+      // 127.0.0.1 (DNS rebinding) sends its own name as Host, so it can't use the harness or
+      // read the package through the browser.
+      const port = req.socket.localPort;
+      if (req.headers.host !== `127.0.0.1:${port}` && req.headers.host !== `localhost:${port}`) {
+        return send(res, 403, 'text/plain; charset=utf-8', `Open the harness at http://127.0.0.1:${port}/.\n`);
+      }
       const url = new URL(req.url, 'http://harness');
       if (url.pathname === '/') return redirect(res, HARNESS_PATH);
       if (url.pathname === `${HARNESS_PATH}fetch`) return await serveFetch(req, res);
