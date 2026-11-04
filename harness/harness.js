@@ -244,10 +244,16 @@ function browserTwelveHour() {
   return Boolean(hour12);
 }
 
+/**
+ * The identifier from the harness's address (`?locale=en_US`), to try a plugin with what some Macs
+ * give, which needn't be a tag `Intl` takes.
+ */
+const localeOverride = new URLSearchParams(location.search).get('locale');
+
 /** `brink.locale` as the clock setting makes it: the browser's locale, with its own clock or the one picked. */
 function locale() {
   return {
-    identifier: new Intl.DateTimeFormat().resolvedOptions().locale,
+    identifier: localeOverride ?? new Intl.DateTimeFormat().resolvedOptions().locale,
     hour12: settings.clock === 'browser' ? browserTwelveHour() : settings.clock === '12',
   };
 }

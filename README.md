@@ -70,7 +70,8 @@ The harness page shows the plugin in a frame you can resize, with:
   state to restore, and **Close tab** (which asks first if the plugin is busy);
 - light and dark themes, an accent color and a font size, setting the `--brink-*` variables and
   sending `theme`;
-- a 12- or 24-hour clock, or the browser's, for `brink.locale`;
+- a 12- or 24-hour clock, or the browser's, for `brink.locale`, and `?locale=` in the address to
+  set its identifier (`?locale=en_US`, as Brink 0.2 can send it);
 - **Hide tab**, **Show tab** and **Focus tab**, sending `show`, `hide` and `focus`;
 - the plugin's storage, both areas, with their sizes, and buttons to remove keys as another tab
   might. Open the harness in a second browser tab to see `storage` events between tabs;
