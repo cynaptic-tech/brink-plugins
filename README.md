@@ -16,6 +16,7 @@ plugins only from this repository's published index, signed by Cynaptic.
 |---|---|
 | `plugins/` | The plugins, one folder each, named for the plugin's ID |
 | `examples/hello/` | A small example plugin for trying the harness; not published |
+| `examples/frame-check/` | Counts a tab's animation frames, resize callbacks and timers each second, for debugging; not published |
 | `docs/api.md` | Brink's plugin API: the manifest, what a page can do, and `window.brink` |
 | `CONTRIBUTING.md` | The rules every plugin is reviewed against |
 | `tools/validate.mjs` | Checks packages against the manifest format and the review rules |

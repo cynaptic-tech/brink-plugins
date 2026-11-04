@@ -1,0 +1,13 @@
+{
+  "id": "tech.cynaptic.examples.frame-check",
+  "name": "Frame Check",
+  "version": "1.0.0",
+  "summary": "An example for debugging: counts animation frames, resize callbacks and timers each second.",
+  "author": "Cynaptic",
+  "symbol": "stopwatch",
+  "entry": "index.html",
+  "brinkAPI": 1,
+  "minimumBrink": "0.2.0",
+  "network": false,
+  "ageRating": "4+"
+}

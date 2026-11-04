@@ -94,7 +94,7 @@ function start(direction = null) {
   lastFrame = null;
   waited = 0;
   update();
-  requestAnimationFrame(frame);
+  nextFrame();
 }
 
 function pause() {
@@ -120,6 +120,26 @@ function end() {
 }
 
 let lastFrame = null;
+let pendingFrame = null;
+let pendingTimer = null;
+
+/**
+ * Asks for the next frame: an animation frame, or a timer if that comes first. An animation frame
+ * can be held back for seconds in some web views while the page is still in front of the user, and
+ * the game shouldn't stop for it; when frames come, they come first and the timer never fires.
+ */
+function nextFrame() {
+  if (pendingFrame !== null) return;
+  pendingFrame = requestAnimationFrame(runFrame);
+  pendingTimer = setTimeout(runFrame, 20);
+}
+
+function runFrame() {
+  cancelAnimationFrame(pendingFrame);
+  clearTimeout(pendingTimer);
+  pendingFrame = pendingTimer = null;
+  frame(performance.now());
+}
 let waited = 0;
 
 function frame(now) {
@@ -141,7 +161,7 @@ function frame(now) {
     }
   }
   if (moved) draw();
-  if (phase === 'playing') requestAnimationFrame(frame);
+  if (phase === 'playing') nextFrame();
 }
 
 // MARK: - Keys
@@ -361,5 +381,8 @@ $('game').tabIndex = -1;
 restore();
 await loadBest();
 new ResizeObserver(fit).observe($('game'));
+// The observer's callbacks come with frames; these don't.
+window.addEventListener('resize', fit);
+brink.on('show', fit);
 fit();
 update();

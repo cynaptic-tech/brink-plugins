@@ -1,0 +1,61 @@
+/* Frame Check's look: Brink's variables, with fallbacks for opening the page outside Brink. */
+
+:root {
+  --text: var(--brink-text, CanvasText);
+  --background: var(--brink-background, Canvas);
+  --accent: var(--brink-accent, AccentColor);
+  --muted: color-mix(in srgb, var(--text) 55%, transparent);
+}
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: var(--brink-font, 14px system-ui, sans-serif);
+}
+
+main {
+  padding: 12px;
+}
+
+.now {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
+  gap: 8px 16px;
+  margin: 0 0 12px;
+}
+
+.now dt {
+  color: var(--muted);
+  font-size: 0.86em;
+}
+
+.now dd {
+  margin: 0;
+  font-size: 1.5em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.track {
+  position: relative;
+  height: 16px;
+  margin-bottom: 12px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.mover {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--accent);
+}
+
+.log {
+  margin: 0;
+  padding-left: 2.5em;
+  color: var(--muted);
+  font: 12px ui-monospace, monospace;
+}

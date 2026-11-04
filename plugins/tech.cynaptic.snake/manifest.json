@@ -1,7 +1,7 @@
 {
   "id": "tech.cynaptic.snake",
   "name": "Snake",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "summary": "Steer a growing snake to its food without running into itself, with walls solid or wrapping round.",
   "author": "Cynaptic",
   "symbol": "point.topleft.down.to.point.bottomright.curvepath",
