@@ -10,6 +10,7 @@
 import {
   COLUMNS, DIRECTIONS, ROWS, SPEEDS, WALLS, decodeGame, encodeGame, newGame, step, stepDelay, turn,
 } from './snake.js';
+import { localeTag } from './locale.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -189,15 +190,12 @@ document.addEventListener('keydown', (event) => {
     start(direction ?? null);
     return;
   }
-  if (direction) {
-    turn(game, direction);
-  } else if (event.code === 'Space' || event.code === 'KeyP') {
-    if (!event.repeat) pause();
-  } else {
-    // Escape among them: Brink hides its panel, and the game pauses as the tab goes.
-    return;
-  }
+  // Escape isn't the game's: Brink hides its panel, and the game pauses as the tab goes.
+  if (!direction && event.code !== 'Space' && event.code !== 'KeyP') return;
+  // Marked handled before anything runs, so an error on the way never leaves macOS to beep for it.
   event.preventDefault();
+  if (direction) turn(game, direction);
+  else if (!event.repeat) pause();
 });
 
 $('play').addEventListener('click', () => start());
@@ -321,7 +319,7 @@ function draw() {
 
 // MARK: - Words
 
-const numbers = new Intl.NumberFormat(brink.locale.identifier);
+const numbers = new Intl.NumberFormat(localeTag(brink.locale.identifier));
 const number = (value) => numbers.format(value);
 
 function setText(id, text) {

@@ -11,6 +11,7 @@ import {
   COLUMNS, HIDDEN_ROWS, PREVIEW, VISIBLE_ROWS, advance, decodeGame, encodeGame, hardDrop, holdPiece, landingY, level,
   newGame, pieceCells, rotate, shapeCells, shift,
 } from './game.js';
+import { localeTag } from './locale.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -188,6 +189,11 @@ function stopShift() {
 }
 
 const PLAY_KEYS = new Set(['Space', 'Enter', 'NumpadEnter', 'KeyP']);
+/** The keys a game takes. Escape isn't one: Brink hides its panel, and the game pauses as the tab goes. */
+const GAME_KEYS = new Set([
+  'ArrowLeft', 'KeyA', 'ArrowRight', 'KeyD', 'ArrowDown', 'KeyS', 'ArrowUp', 'KeyX', 'KeyW', 'KeyZ', 'Space',
+  'ShiftLeft', 'ShiftRight', 'KeyC', 'KeyP',
+]);
 
 document.addEventListener('keydown', (event) => {
   if (event.metaKey || event.ctrlKey || event.altKey) return;
@@ -200,7 +206,9 @@ document.addEventListener('keydown', (event) => {
     start();
     return;
   }
-  let handled = true;
+  // Marked handled before anything runs, so an error on the way never leaves macOS to beep for it.
+  if (!GAME_KEYS.has(event.code)) return;
+  event.preventDefault();
   switch (event.code) {
     case 'ArrowLeft':
     case 'KeyA':
@@ -241,11 +249,7 @@ document.addEventListener('keydown', (event) => {
       pause();
       break;
     default:
-      // Escape among them: Brink hides its panel, and the game pauses as the tab goes.
-      handled = false;
   }
-  if (!handled) return;
-  event.preventDefault();
   if (phase === 'playing') draw();
 });
 
@@ -419,7 +423,7 @@ function draw() {
 
 // MARK: - Words
 
-const numbers = new Intl.NumberFormat(brink.locale.identifier);
+const numbers = new Intl.NumberFormat(localeTag(brink.locale.identifier));
 const number = (value) => numbers.format(value);
 
 function setText(id, text) {

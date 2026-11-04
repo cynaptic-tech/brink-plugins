@@ -1,7 +1,7 @@
 {
   "id": "tech.cynaptic.blocks",
   "name": "Blocks",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "summary": "A falling-block puzzle: turn and fit the pieces as they fall, and clear the rows you fill.",
   "author": "Cynaptic",
   "symbol": "square.stack.3d.down.forward",
