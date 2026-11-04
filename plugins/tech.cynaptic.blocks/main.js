@@ -265,20 +265,18 @@ brink.on('focus', () => $('game').focus({ preventScroll: true }));
 
 // MARK: - Drawing
 
-let palette = {};
-
-/** The canvases' colors, from the swatches style.css colors with Brink's variables. */
-function readPalette() {
-  const names = ['well', 'grid', 'block', 'block-edge', 'piece', 'muted'];
-  palette = {};
-  for (const name of names) {
-    const swatch = document.createElement('span');
-    swatch.className = `swatch ${name}-color`;
-    document.body.append(swatch);
-    palette[name] = getComputedStyle(swatch).color;
-    swatch.remove();
-  }
-}
+/**
+ * The play area's colors: a light well with dark blocks, the same in light and dark mode, as a
+ * game board is its own thing rather than part of Brink's look. The falling piece is the darkest,
+ * so it stands apart from what has settled.
+ */
+const palette = {
+  well: '#f4f4f1',
+  grid: 'rgba(0, 0, 0, 0.06)',
+  block: '#66666b',
+  piece: '#1c1c1e',
+  muted: '#bdbdc1',
+};
 
 let cell = 20;
 const scale = () => window.devicePixelRatio || 1;
@@ -293,19 +291,20 @@ function sizeCanvas(canvas, width, height) {
   return context;
 }
 
-/** Sizes the well and previews to the tab: the biggest whole cell that fits with the sides. */
+/** Sizes the well and previews to the tab: the biggest cell that fits with the sides. */
 function fit() {
   const main = $('game');
   const style = getComputedStyle(main);
   const width = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const height = main.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
-  const gaps = 2 * (parseFloat(style.columnGap) || 14);
+  const gaps = 2 * (parseFloat(style.columnGap) || 10);
   const minimumSide = 76;
   let size = Math.min(height / VISIBLE_ROWS, (width - gaps - 2 * minimumSide) / COLUMNS);
   if (size * PREVIEW_SCALE * SLOT_WIDTH > minimumSide) {
     size = Math.min(height / VISIBLE_ROWS, (width - gaps) / (COLUMNS + 2 * PREVIEW_SCALE * SLOT_WIDTH));
   }
-  cell = Math.max(6, Math.floor(size));
+  // To the device pixel, not the whole point, so the well fills the tab's height or width.
+  cell = Math.max(6, Math.floor(size * scale()) / scale());
   const side = Math.max(minimumSide, Math.ceil(cell * PREVIEW_SCALE * SLOT_WIDTH));
   document.documentElement.style.setProperty('--cell', `${cell}px`);
   document.documentElement.style.setProperty('--side', `${side}px`);
@@ -374,6 +373,13 @@ function drawPreviews() {
   const size = cell * PREVIEW_SCALE;
   const hold = sizeCanvas($('hold'), SLOT_WIDTH * size, SLOT_HEIGHT * size);
   const next = sizeCanvas($('next'), SLOT_WIDTH * size, PREVIEW * SLOT_HEIGHT * size);
+  // The previews are light, like the well, whatever the tab's background.
+  for (const [context, canvas] of [[hold, $('hold')], [next, $('next')]]) {
+    context.fillStyle = palette.well;
+    context.beginPath();
+    context.roundRect(0, 0, parseFloat(canvas.style.width), parseFloat(canvas.style.height), 6);
+    context.fill();
+  }
   if (!game) return;
   if (game.hold) drawPreviewPiece(hold, game.hold, 0, game.held ? palette.muted : palette.block);
   game.queue.slice(0, PREVIEW).forEach((kind, i) => drawPreviewPiece(next, kind, i * SLOT_HEIGHT * size, palette.block));
@@ -453,17 +459,6 @@ function announce(text) {
 // MARK: - Starting
 
 $('game').tabIndex = -1;
-readPalette();
-brink.on('theme', () => {
-  readPalette();
-  drawnPreviews = '';
-  draw();
-});
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-  readPalette();
-  drawnPreviews = '';
-  draw();
-});
 restore();
 await loadBest();
 new ResizeObserver(fit).observe($('game'));

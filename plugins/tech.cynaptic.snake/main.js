@@ -204,24 +204,23 @@ brink.on('focus', () => $('game').focus({ preventScroll: true }));
 
 // MARK: - Drawing
 
-let palette = {};
-
-/** The canvas's colors, from the swatches style.css colors with Brink's variables. */
-function readPalette() {
-  palette = {};
-  for (const name of ['field', 'grid', 'body', 'head', 'food', 'eye']) {
-    const swatch = document.createElement('span');
-    swatch.className = `swatch ${name}-color`;
-    document.body.append(swatch);
-    palette[name] = getComputedStyle(swatch).color;
-    swatch.remove();
-  }
-}
+/**
+ * The play area's colors: a light field with a dark snake, the same in light and dark mode, as a
+ * game board is its own thing rather than part of Brink's look.
+ */
+const palette = {
+  field: '#f4f4f1',
+  grid: 'rgba(0, 0, 0, 0.035)',
+  body: '#55555a',
+  head: '#1c1c1e',
+  food: '#e0492f',
+  eye: '#f4f4f1',
+};
 
 let cell = 16;
 const scale = () => window.devicePixelRatio || 1;
 
-/** Sizes the board to the tab: the biggest whole cell that fits under the score. */
+/** Sizes the board to the tab: the biggest cell that fits under the score. */
 function fit() {
   const main = $('game');
   const style = getComputedStyle(main);
@@ -229,7 +228,8 @@ function fit() {
   const height = main.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
   const stats = $('field').firstElementChild;
   const above = stats.offsetHeight + (parseFloat(getComputedStyle($('field')).rowGap) || 0);
-  cell = Math.max(6, Math.floor(Math.min(width / COLUMNS, (height - above) / ROWS)));
+  // To the device pixel, not the whole point, so the board fills the tab's width or height.
+  cell = Math.max(6, Math.floor(Math.min(width / COLUMNS, (height - above) / ROWS) * scale()) / scale());
   const canvas = $('board');
   canvas.width = Math.round(cell * COLUMNS * scale());
   canvas.height = Math.round(cell * ROWS * scale());
@@ -358,13 +358,6 @@ function announce(text) {
 // MARK: - Starting
 
 $('game').tabIndex = -1;
-readPalette();
-const redraw = () => {
-  readPalette();
-  draw();
-};
-brink.on('theme', redraw);
-window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redraw);
 restore();
 await loadBest();
 new ResizeObserver(fit).observe($('game'));

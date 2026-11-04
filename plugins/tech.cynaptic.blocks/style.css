@@ -1,9 +1,9 @@
 /*
-  Blocks' look: Brink's variables for every color and the font, so it follows the theme, with
-  other shades mixed from them. The well and settled blocks are neutral; the accent is only for
-  the falling piece, its shadow, focus and the Play button. The canvases take their colors from
-  the swatches at the end (main.js reads them). The fallbacks are for opening the page outside
-  Brink.
+  Blocks' look: around the play area, Brink's variables for every color and the font, so it
+  follows the theme, with other shades mixed from them. The play area (the well, the previews
+  and the overlay on the well) is light with dark blocks in light and dark mode alike; main.js
+  has the canvases' colors. The accent is only for focus and the Play button. The fallbacks are
+  for opening the page outside Brink.
 */
 
 :root {
@@ -36,8 +36,8 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 12px;
+  gap: 10px;
+  padding: 6px;
   outline: none;
 }
 
@@ -96,6 +96,15 @@ h2 {
 }
 
 .overlay {
+  /* Part of the play area, so light whatever the theme, like the canvas under it. */
+  color-scheme: light;
+  --text: #1c1c1e;
+  --background: #f4f4f1;
+  --muted: rgba(28, 28, 30, 0.6);
+  --faint: rgba(0, 0, 0, 0.07);
+  --line: rgba(0, 0, 0, 0.14);
+  --raised: #ffffff;
+  color: var(--text);
   position: absolute;
   inset: 0;
   display: flex;
@@ -105,7 +114,7 @@ h2 {
   gap: 8px;
   padding: 12px;
   border-radius: 6px;
-  background: color-mix(in srgb, var(--background) 82%, transparent);
+  background: rgba(244, 244, 241, 0.88);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
   text-align: center;
@@ -201,17 +210,3 @@ button[hidden] {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-
-/* MARK: - The canvases' colors */
-
-.swatch {
-  position: absolute;
-  visibility: hidden;
-}
-
-.swatch.well-color { color: var(--raised); }
-.swatch.grid-color { color: var(--faint); }
-.swatch.block-color { color: color-mix(in srgb, var(--text) 52%, var(--background)); }
-.swatch.block-edge-color { color: color-mix(in srgb, var(--text) 64%, var(--background)); }
-.swatch.piece-color { color: var(--accent); }
-.swatch.muted-color { color: color-mix(in srgb, var(--text) 25%, var(--background)); }
