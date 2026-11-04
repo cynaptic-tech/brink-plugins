@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main id="game" class="game" aria-label="Snake">
+    <div id="field" class="field">
+      <div class="stats">
+        <p>Score <strong id="score">0</strong></p>
+        <p>Best <strong id="best">0</strong></p>
+      </div>
+      <div class="board">
+        <canvas id="board" role="img" aria-label="The snake's field"></canvas>
+        <!-- Before a game, while it's paused, and after it ends. -->
+        <div id="overlay" class="overlay">
+          <p id="overlay-title" class="overlay-title">Snake</p>
+          <p id="overlay-detail" class="overlay-detail"></p>
+          <!-- The game's settings, for the next game: not shown while one is paused. -->
+          <div id="options" class="options">
+            <fieldset>
+              <legend>Speed</legend>
+              <div class="segmented">
+                <label><input type="radio" name="speed" value="relaxed"><span>Relaxed</span></label>
+                <label><input type="radio" name="speed" value="normal"><span>Normal</span></label>
+                <label><input type="radio" name="speed" value="fast"><span>Fast</span></label>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>Walls</legend>
+              <div class="segmented">
+                <label><input type="radio" name="walls" value="solid"><span>Solid</span></label>
+                <label><input type="radio" name="walls" value="wrap"><span>Wrap around</span></label>
+              </div>
+            </fieldset>
+          </div>
+          <div class="buttons">
+            <button id="play" class="primary" type="button">Play</button>
+            <button id="new-game" type="button" hidden>New Game</button>
+          </div>
+          <p class="keys">Arrow keys or WASD to steer · Space or P to pause</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- What a screen reader hears: the start, pauses, the end. Not every step. -->
+  <p id="announce" class="visually-hidden" aria-live="polite"></p>
+</body>
+</html>

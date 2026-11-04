@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Jokes</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main class="page">
+    <!-- The joke: its setup, then its punchline once asked for. Read out when a new one comes. -->
+    <article id="joke" class="joke" aria-live="polite" aria-busy="true">
+      <p id="category" class="category"></p>
+      <p id="setup" class="setup"></p>
+      <p id="delivery" class="delivery" hidden></p>
+      <p id="problem" class="problem" hidden></p>
+    </article>
+
+    <div class="buttons">
+      <button id="reveal" class="primary" type="button" hidden>Tell Me</button>
+      <button id="another" type="button">Another Joke</button>
+    </div>
+  </main>
+
+  <footer class="credit">Jokes from <a href="https://jokeapi.dev/">JokeAPI</a></footer>
+</body>
+</html>

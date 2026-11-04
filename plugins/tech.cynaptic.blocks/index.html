@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blocks</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main id="game" class="game" aria-label="Blocks">
+    <!-- The piece put aside, and the numbers. -->
+    <section class="side">
+      <h2>Hold</h2>
+      <canvas id="hold" class="preview" aria-hidden="true"></canvas>
+      <dl class="stats">
+        <div><dt>Score</dt><dd id="score">0</dd></div>
+        <div><dt>Lines</dt><dd id="lines">0</dd></div>
+        <div><dt>Level</dt><dd id="level">1</dd></div>
+        <div><dt>Best</dt><dd id="best">0</dd></div>
+      </dl>
+    </section>
+
+    <div class="well">
+      <canvas id="well" role="img" aria-label="The well"></canvas>
+      <!-- Before a game, while it's paused, and after it ends. -->
+      <div id="overlay" class="overlay">
+        <p id="overlay-title" class="overlay-title">Blocks</p>
+        <p id="overlay-detail" class="overlay-detail"></p>
+        <div class="buttons">
+          <button id="play" class="primary" type="button">Play</button>
+          <button id="new-game" type="button" hidden>New Game</button>
+        </div>
+        <dl class="keys">
+          <div><dt>← →</dt><dd>Move</dd></div>
+          <div><dt>↑ or X</dt><dd>Turn</dd></div>
+          <div><dt>Z</dt><dd>Turn back</dd></div>
+          <div><dt>↓</dt><dd>Drop faster</dd></div>
+          <div><dt>Space</dt><dd>Drop</dd></div>
+          <div><dt>Shift or C</dt><dd>Hold</dd></div>
+          <div><dt>P</dt><dd>Pause</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <section class="side">
+      <h2>Next</h2>
+      <canvas id="next" class="preview" aria-hidden="true"></canvas>
+    </section>
+  </main>
+
+  <!-- What a screen reader hears: the start, levels, the end. Not every move. -->
+  <p id="announce" class="visually-hidden" aria-live="polite"></p>
+</body>
+</html>

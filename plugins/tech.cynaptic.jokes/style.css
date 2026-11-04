@@ -1,0 +1,143 @@
+/*
+  Jokes' look: Brink's variables for every color and the font, so it follows the theme, with
+  other shades mixed from them. Neutral, with the accent only for the Tell Me button, links and
+  focus. The fallbacks are for opening the page outside Brink.
+*/
+
+:root {
+  --text: var(--brink-text, CanvasText);
+  --background: var(--brink-background, Canvas);
+  --accent: var(--brink-accent, AccentColor);
+  --muted: color-mix(in srgb, var(--text) 55%, transparent);
+  --line: color-mix(in srgb, var(--text) 14%, transparent);
+  --raised: color-mix(in srgb, var(--text) 4%, var(--background));
+  height: 100%;
+}
+
+body {
+  box-sizing: border-box;
+  height: 100%;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--background);
+  color: var(--text);
+  font: var(--brink-font, 14px system-ui, sans-serif);
+}
+
+.page {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 20px 24px 8px;
+  overflow: auto;
+}
+
+.joke {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 34em;
+  text-align: center;
+}
+
+.joke p {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.category {
+  margin-bottom: 10px !important;
+  color: var(--muted);
+  font-size: 0.86em;
+}
+
+.category:empty {
+  display: none;
+}
+
+.setup {
+  font-size: 1.4em;
+  line-height: 1.35;
+}
+
+.delivery {
+  margin-top: 14px !important;
+  font-size: 1.4em;
+  font-weight: 600;
+  line-height: 1.35;
+  animation: appear 0.35s ease-out;
+}
+
+.problem {
+  color: var(--muted);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Waiting for the first joke. */
+.joke[aria-busy="true"] .setup:empty::after {
+  content: "…";
+  color: var(--muted);
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .delivery {
+    animation: none;
+  }
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+
+button {
+  padding: 4px 14px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--raised);
+  color: var(--text);
+  font: inherit;
+}
+
+button.primary {
+  border-color: transparent;
+  background: var(--accent);
+  color: white;
+}
+
+button:disabled {
+  opacity: 0.5;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.credit {
+  padding: 8px;
+  color: var(--muted);
+  font-size: 0.8em;
+  text-align: center;
+}
+
+a {
+  color: var(--accent);
+}

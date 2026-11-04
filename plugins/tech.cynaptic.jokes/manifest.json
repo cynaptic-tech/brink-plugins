@@ -1,0 +1,13 @@
+{
+  "id": "tech.cynaptic.jokes",
+  "name": "Jokes",
+  "version": "1.0.0",
+  "summary": "A new joke from JokeAPI each time you open Brink, only ones that are fine for everyone.",
+  "author": "Cynaptic",
+  "symbol": "face.smiling",
+  "entry": "index.html",
+  "brinkAPI": 1,
+  "minimumBrink": "0.2.0",
+  "network": true,
+  "ageRating": "4+"
+}
