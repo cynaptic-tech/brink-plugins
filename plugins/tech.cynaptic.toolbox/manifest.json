@@ -1,0 +1,13 @@
+{
+  "id": "tech.cynaptic.toolbox",
+  "name": "Toolbox",
+  "version": "1.0.0",
+  "summary": "Encode and decode Base64, URLs, HTML entities, JWTs, Punycode and more, without anything leaving your Mac.",
+  "author": "Cynaptic",
+  "symbol": "wrench.and.screwdriver",
+  "entry": "index.html",
+  "brinkAPI": 1,
+  "minimumBrink": "0.2.0",
+  "network": false,
+  "ageRating": "4+"
+}

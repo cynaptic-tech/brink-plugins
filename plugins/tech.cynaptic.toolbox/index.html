@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Toolbox</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main class="toolbox">
+    <!-- The tool, the direction, and Swap. -->
+    <div class="toolbar">
+      <select id="tool" aria-label="Tool"></select>
+      <div class="segmented" role="radiogroup" aria-label="Direction">
+        <label><input type="radio" name="direction" value="encode"><span>Encode</span></label>
+        <label><input type="radio" name="direction" value="decode"><span>Decode</span></label>
+      </div>
+      <button id="swap" class="icon" type="button" aria-label="Swap: the output becomes the input"
+        title="Swap: the output becomes the input">⇄</button>
+    </div>
+
+    <!-- The tool's options for the direction; hidden when it has none. -->
+    <div id="options" class="options" hidden></div>
+
+    <div class="input-area">
+      <textarea id="input" class="input" aria-label="Input" spellcheck="false" autocomplete="off"
+        autocapitalize="off" placeholder="Type or paste here"></textarea>
+      <!-- A file picked with Open File…, in place of the text area. -->
+      <div id="file" class="file" hidden>
+        <span id="file-name" class="file-name"></span>
+        <button id="clear-file" class="small" type="button">Clear</button>
+      </div>
+      <div class="under">
+        <span id="input-length" class="dim"></span>
+        <button id="open-file" class="small" type="button" hidden>Open File…</button>
+        <input id="file-input" type="file" hidden>
+      </div>
+    </div>
+
+    <!-- What the input looks like, with the tool for it. Never switched to on its own. -->
+    <p id="suggestion" class="suggestion" hidden>
+      <span id="suggestion-text"></span> · <button id="suggestion-action" class="link" type="button"></button>
+    </p>
+
+    <div class="output-area">
+      <p id="heading" class="heading" hidden></p>
+      <div id="output" class="output"></div>
+      <p id="error" class="error" aria-live="polite"></p>
+      <ul id="notes" class="notes" hidden></ul>
+      <div class="under">
+        <button id="copy" class="small" type="button" disabled>Copy</button>
+        <span id="output-length" class="dim"></span>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

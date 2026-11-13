@@ -1,0 +1,399 @@
+/*
+  Toolbox's look: Brink's variables for every color and the font, so it follows the theme, with
+  other shades mixed from them. Neutral surfaces; the accent only for the selected segment, focus
+  and the suggestion's action. Monospace is the system's. The fallbacks are for opening the page
+  outside Brink.
+*/
+
+:root {
+  --text: var(--brink-text, CanvasText);
+  --background: var(--brink-background, Canvas);
+  --accent: var(--brink-accent, AccentColor);
+  --muted: color-mix(in srgb, var(--text) 55%, transparent);
+  --faint: color-mix(in srgb, var(--text) 7%, transparent);
+  --line: color-mix(in srgb, var(--text) 16%, transparent);
+  --field: color-mix(in srgb, var(--text) 3%, var(--background));
+  --mono: ui-monospace, monospace;
+  height: 100%;
+}
+
+body {
+  height: 100%;
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: var(--brink-font, 14px system-ui, sans-serif);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* One column, the input and output sharing the height; the output scrolls in its own box. */
+.toolbox {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+
+button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.dim {
+  color: var(--muted);
+}
+
+/* MARK: - The toolbar and options */
+
+.toolbar,
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.toolbar select {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+
+select {
+  padding: 2px 4px;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.option-label {
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.segmented {
+  display: flex;
+  padding: 2px;
+  border-radius: 7px;
+  background: var(--faint);
+}
+
+.segmented label {
+  position: relative;
+  flex: 1;
+}
+
+/* The radio buttons stay in the page, under their labels, so the keyboard and arrows work as usual. */
+.segmented input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+}
+
+.segmented span {
+  display: block;
+  padding: 2px 9px;
+  border-radius: 5px;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.segmented input:checked + span {
+  background: var(--accent);
+  color: white;
+}
+
+.segmented input:disabled + span {
+  opacity: 0.4;
+}
+
+.segmented input:focus-visible + span {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+button.icon,
+button.small,
+a.button {
+  padding: 2px 9px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+button.icon {
+  font-size: 1.1em;
+  line-height: 1.2;
+}
+
+button:disabled {
+  opacity: 0.4;
+}
+
+button:not(:disabled):hover,
+a.button:hover {
+  background: var(--faint);
+}
+
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button.link:hover {
+  text-decoration: underline;
+}
+
+/* MARK: - Input and output */
+
+.input-area,
+.output-area {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 0;
+}
+
+.input-area {
+  flex: 2 1 0;
+  min-height: 90px;
+}
+
+.output-area {
+  flex: 3 1 0;
+  min-height: 120px;
+}
+
+.input,
+.output-text {
+  box-sizing: border-box;
+  width: 100%;
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  font-family: var(--mono);
+  font-size: 0.92em;
+  resize: none;
+}
+
+.input {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Plain text fills the output; a view's text, table and parts keep their size, and the output scrolls. */
+.output > * {
+  flex: none;
+}
+
+.output > .output-text.fill {
+  flex: 1 1 auto;
+  min-height: 3em;
+}
+
+.under {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 1.6em;
+  font-size: 0.86em;
+}
+
+.input-area .under {
+  justify-content: space-between;
+}
+
+.file {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 8px;
+  border: 1px dashed var(--line);
+  border-radius: 6px;
+}
+
+.file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.suggestion {
+  margin: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--faint);
+  font-size: 0.9em;
+  align-self: flex-start;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.heading {
+  margin: 0;
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 0.86em;
+}
+
+.output {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.error {
+  margin: 0;
+}
+
+.error:empty {
+  display: none;
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+
+/* MARK: - Views */
+
+.binary-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.preview {
+  max-width: 100%;
+  max-height: 160px;
+  align-self: flex-start;
+  object-fit: contain;
+  border: 1px solid var(--line);
+}
+
+.dump,
+.json {
+  margin: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--field);
+  font-family: var(--mono);
+  font-size: 0.86em;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.json {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.jwt-part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.part-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.part-head h2 {
+  margin: 0;
+  font-size: 0.9em;
+  font-weight: 600;
+}
+
+.jwt-part p {
+  margin: 0;
+  font-size: 0.86em;
+}
+
+.claim-note {
+  color: var(--muted);
+}
+
+.claim-note strong {
+  color: var(--text);
+}
+
+table.data {
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+
+table.data th,
+table.data td {
+  padding: 3px 10px 3px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+table.data th {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+table.data td {
+  overflow-wrap: anywhere;
+}
+
+.mono {
+  font-family: var(--mono);
+}
+
+td.character {
+  font-size: 1.3em;
+}
