@@ -89,6 +89,26 @@ export const PACKAGE_SIZE_LIMIT = 2 * 1024 * 1024;
  */
 export const LONG_LINE_LIMIT = 500;
 
+/**
+ * Libraries a plugin holds as they're published, minified, by the owner's exception to
+ * CONTRIBUTING.md's rule 6 (plain, readable source). Each is a folder of one plugin, written by a
+ * tool from the library's npm package and listed with its SHA-256 in `<folder>/SHA256SUMS.txt`.
+ * The validator doesn't read the code in it (review can't either); it checks every code file
+ * against that list, and review checks that the tool, run again, writes the same files.
+ */
+export const VENDORED_LIBRARIES = [
+  {
+    plugin: 'tech.cynaptic.mermaid',
+    folder: 'mermaid',
+    library: 'mermaid',
+    version: '13.0.0',
+    tool: 'tools/vendor-mermaid.mjs',
+  },
+];
+
+/** The list of a vendored library's files, with their SHA-256, in its folder. */
+export const VENDORED_SUMS = 'SHA256SUMS.txt';
+
 /** The folder of a package's tests, which stays in the repository and isn't shipped. */
 export const TEST_FOLDER = 'test';
 

@@ -46,6 +46,12 @@ Every plugin, and every update to one, is read in full before it's published.
 6. **Plain, readable source.** Nothing minified, bundled, obfuscated or generated: the source in
    the package is the source that was written, readable by a reviewer. ES modules used as they
    are, with no build step.
+   - **One exception, the owner's** (2026-12-20): the Mermaid plugin holds Mermaid as it's
+     published, minified, since no readable copy fits. It's in a folder of its own, written by
+     `tools/vendor-mermaid.mjs` from Mermaid's npm package and unchanged; the validator checks
+     every file against its SHA-256, and review runs the tool with `--check`
+     (`plugins/tech.cynaptic.mermaid/mermaid/README.md`). The exception is for that plugin only
+     (`VENDORED_LIBRARIES` in `tools/lib/rules.mjs`); the plugin's own code follows every rule.
 
 Before review, a plugin passes `node tools/validate.mjs` with no errors (CI runs it), and its
 tests pass with `node --test`. The validator catches some of the rules above; review reads the

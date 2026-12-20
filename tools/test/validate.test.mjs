@@ -3,6 +3,7 @@
  * packages made in a temporary folder.
  */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -284,6 +285,44 @@ describe('packages', () => {
     const { errors } = await checkPackage(await makePackage({ files: { 'main.js': `// fine\n${line}\n` } }));
     assertProblem(errors, /main.js: is \d+ characters long, which looks like minified code/);
     assert.equal(errors[0].line, 2);
+  });
+
+  describe('a vendored library (the owner\'s exception to rule 6)', () => {
+    const minified = `export const a=${'1+'.repeat(400)}1;\n`;
+    const sha = (text) => createHash('sha256').update(text).digest('hex');
+    const library = { plugin: 'com.example.weather', folder: 'lib', library: 'lib', version: '1.0.0', tool: 'tools/vendor-lib.mjs' };
+    const files = (extra = {}) => ({
+      'lib/lib.min.mjs': minified,
+      'lib/chunks/a.mjs': minified,
+      'lib/SHA256SUMS.txt': `${sha(minified)}  lib.min.mjs\n${sha(minified)}  chunks/a.mjs\n`,
+      'main.js': 'import { a } from \'./lib/lib.min.mjs\';\nbrink.tab.setTitle(String(a));\n',
+      ...extra,
+    });
+    const check = async (extra, options = { vendored: [library] }) =>
+      checkPackage(await makePackage({ files: files(extra) }), options);
+
+    test('its minified files pass when they match its SHA256SUMS.txt', async () => {
+      assert.deepEqual((await check()).errors, []);
+    });
+
+    test('only for the plugin and folder named in rules.mjs', async () => {
+      assertProblem((await check({}, { vendored: [] })).errors, /lib\/lib.min.mjs: is \d+ characters long/);
+      assertProblem((await check({}, { vendored: [{ ...library, plugin: 'com.example.other' }] })).errors, /looks like minified code/);
+    });
+
+    test('a changed file, an unlisted one or a missing list is refused', async () => {
+      assertProblem((await check({ 'lib/chunks/a.mjs': `${minified}fetch('https://example.com/');\n` })).errors,
+        /lib\/chunks\/a.mjs: isn't the file SHA256SUMS.txt lists/);
+      assertProblem((await check({ 'lib/extra.mjs': 'export const b = 2;\n' })).errors,
+        /lib\/extra.mjs: is in lib\/, which holds lib as published, but isn't in SHA256SUMS.txt/);
+      assertProblem((await check({ 'lib/SHA256SUMS.txt': null })).errors, /lib\/SHA256SUMS.txt: is missing/);
+      assertProblem((await check({ 'lib/chunks/a.mjs': null })).errors, /SHA256SUMS.txt: lists chunks\/a.mjs, which isn't in lib\//);
+      assertProblem((await check({ 'lib/SHA256SUMS.txt': 'nonsense\n' })).errors, /has a line that isn't/);
+    });
+
+    test('the plugin\'s own code is still checked', async () => {
+      assertProblem((await check({ 'main.js': `${minified}` })).errors, /main.js: is \d+ characters long/);
+    });
   });
 
   test('brink.fetch needs network: true', async () => {

@@ -14,6 +14,7 @@
  * things review will ask about; they don't fail the check. Some checks read source text with
  * regular expressions, so they're heuristics: review still reads the code.
  */
+import { createHash } from 'node:crypto';
 import { lstat, readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -29,6 +30,8 @@ import {
   RESERVED_ID_PREFIX,
   SUMMARY_LIMIT,
   TEST_FOLDER,
+  VENDORED_LIBRARIES,
+  VENDORED_SUMS,
 } from './lib/rules.mjs';
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -384,7 +387,7 @@ function isBareSpecifier(specifier) {
  * relative to the package; and the files it checked, `{ path, size }`, which are what a published
  * zip holds.
  */
-export async function checkPackage(dir, { folderName } = {}) {
+export async function checkPackage(dir, { folderName, vendored = VENDORED_LIBRARIES } = {}) {
   const errors = [];
   const warnings = [];
   const error = (file, message, line) => errors.push({ file, line, message });
@@ -406,6 +409,13 @@ export async function checkPackage(dir, { folderName } = {}) {
   const fileSet = new Set(files.map((file) => file.path));
   const exists = (file) => fileSet.has(file);
 
+  // A library held minified by the owner's exception (rules.mjs, VENDORED_LIBRARIES): its code
+  // files are checked against its list of SHA-256s instead of read.
+  const id = manifest !== null && typeof manifest === 'object' ? manifest.id : undefined;
+  const library = vendored.find((entry) => entry.plugin === id && (folderName === undefined || folderName === id));
+  const libraryPrefix = library ? `${library.folder}/` : null;
+  const libraryCode = [];
+
   let total = 0;
   const fetchCalls = [];
   for (const file of files) {
@@ -416,6 +426,10 @@ export async function checkPackage(dir, { folderName } = {}) {
       continue;
     }
     if (!SOURCE_TYPES.has(extension)) continue;
+    if (libraryPrefix && file.path.startsWith(libraryPrefix)) {
+      libraryCode.push(file.path);
+      continue;
+    }
 
     const text = await readFile(path.join(dir, file.path), 'utf8');
     checkLines(file.path, text, error);
@@ -431,6 +445,8 @@ export async function checkPackage(dir, { folderName } = {}) {
       }
     }
   }
+
+  if (library) await checkVendored(dir, library, libraryCode, exists, error);
 
   if (total > PACKAGE_SIZE_LIMIT) {
     error('.', `The package is ${formatBytes(total)}; it can be at most ${formatBytes(PACKAGE_SIZE_LIMIT)} ` +
@@ -482,6 +498,43 @@ async function listFiles(dir, error) {
   }
   await walk('');
   return files.sort((a, b) => a.path.localeCompare(b.path));
+}
+
+/**
+ * A vendored library's folder: every code file in it is listed in its SHA256SUMS.txt (lines of
+ * `<sha256>  <path in the folder>`, as `shasum -a 256` writes them), with the right hash, and
+ * every file listed is there.
+ */
+async function checkVendored(dir, library, codeFiles, exists, error) {
+  const sumsPath = `${library.folder}/${VENDORED_SUMS}`;
+  const how = `${library.tool} writes it from ${library.library} ${library.version}`;
+  if (!exists(sumsPath)) {
+    error(sumsPath, `is missing: it lists the SHA-256 of every file of ${library.library} in ${library.folder}/ (${how}).`);
+    return;
+  }
+  const listed = new Map();
+  const lines = (await readFile(path.join(dir, sumsPath), 'utf8')).split('\n');
+  lines.forEach((line, index) => {
+    if (line.trim() === '') return;
+    const match = /^([0-9a-f]{64}) {2}(\S+)$/.exec(line);
+    if (!match) error(sumsPath, 'has a line that isn\'t "<sha256>  <file>".', index + 1);
+    else listed.set(`${library.folder}/${match[2]}`, match[1]);
+  });
+  for (const file of codeFiles) {
+    const expected = listed.get(file);
+    if (expected === undefined) {
+      error(file, `is in ${library.folder}/, which holds ${library.library} as published, but isn't in ${VENDORED_SUMS}. ` +
+        `Code of the plugin's own goes outside ${library.folder}/; for the library, ${how}.`);
+      continue;
+    }
+    const actual = createHash('sha256').update(await readFile(path.join(dir, file))).digest('hex');
+    if (actual !== expected) {
+      error(file, `isn't the file ${VENDORED_SUMS} lists: ${library.library}'s files are used as published, unchanged (${how}).`);
+    }
+  }
+  for (const file of listed.keys()) {
+    if (!exists(file)) error(sumsPath, `lists ${file.slice(library.folder.length + 1)}, which isn't in ${library.folder}/.`);
+  }
 }
 
 /** Long lines: minified or generated code, which review can't read. */

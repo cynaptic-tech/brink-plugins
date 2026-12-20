@@ -21,6 +21,7 @@ plugins only from this repository's published index, signed by Cynaptic.
 | `CONTRIBUTING.md` | The rules every plugin is reviewed against |
 | `tools/validate.mjs` | Checks packages against the manifest format and the review rules |
 | `tools/serve.mjs`, `harness/` | A local server and page for trying a plugin in a browser |
+| `tools/vendor-mermaid.mjs` | Writes the Mermaid plugin's copy of Mermaid from npm, unchanged, or checks it (`--check`) |
 | `tools/publish.mjs` | Publishes the plugins into a brink-www checkout, for brinkbar.com (maintainers only) |
 | `tools/keys.mjs` | Manages the key that signs the published index (maintainers only) |
 | `pulled.json` | The plugins that are pulled, and why |

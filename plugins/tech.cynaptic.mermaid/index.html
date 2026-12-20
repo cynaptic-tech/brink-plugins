@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mermaid</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="main.js"></script>
+</head>
+<body>
+  <main class="mermaid-tab" data-view="both">
+    <div class="toolbar">
+      <div class="segmented" role="radiogroup" aria-label="Show">
+        <label><input type="radio" name="view" value="code"><span>Text</span></label>
+        <label><input type="radio" name="view" value="both"><span>Both</span></label>
+        <label><input type="radio" name="view" value="diagram"><span>Diagram</span></label>
+      </div>
+      <span class="spacer"></span>
+      <button id="save-svg" type="button" title="Save the diagram as an SVG file">Save SVG…</button>
+      <button id="save-png" type="button" title="Save the diagram as a PNG image">Save PNG…</button>
+    </div>
+
+    <div class="panes">
+      <textarea id="source" class="source" aria-label="Diagram text" spellcheck="false"
+        autocomplete="off" autocapitalize="off"></textarea>
+      <div class="drawing">
+        <div id="diagram" class="diagram" role="img" aria-label="Diagram"></div>
+        <p id="empty" class="empty" hidden>Type a diagram on the left, or start with
+          <code>flowchart LR</code>.</p>
+      </div>
+    </div>
+
+    <p id="error" class="error" role="status" hidden></p>
+  </main>
+</body>
+</html>

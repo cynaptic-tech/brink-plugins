@@ -1,0 +1,13 @@
+{
+  "id": "tech.cynaptic.mermaid",
+  "name": "Mermaid",
+  "version": "1.0.0",
+  "summary": "Write Mermaid diagrams as text and see them drawn as you type: flowcharts, sequence diagrams, gantt charts and more.",
+  "author": "Cynaptic",
+  "symbol": "point.3.connected.trianglepath.dotted",
+  "entry": "index.html",
+  "brinkAPI": 1,
+  "minimumBrink": "0.2.0",
+  "network": false,
+  "ageRating": "4+"
+}
