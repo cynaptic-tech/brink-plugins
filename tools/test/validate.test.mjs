@@ -275,9 +275,46 @@ describe('packages', () => {
     assert.deepEqual((await checkPackage(dir)).errors, []);
   });
 
-  test('a package can be at most 2 MB', async () => {
-    const dir = await makePackage({ files: { 'sounds/long.mp3': Buffer.alloc(2 * 1024 * 1024) } });
-    assertProblem((await checkPackage(dir)).errors, /The package is 2\.\d+ MB; it can be at most 2\.00 MB/);
+  test('a package can be at most 5 MB', async () => {
+    const dir = await makePackage({ files: { 'sounds/long.mp3': Buffer.alloc(5 * 1024 * 1024) }, manifest: { minimumBrink: '1.0.0' } });
+    const { errors } = await checkPackage(dir);
+    assertProblem(errors, /The package is 5\.\d+ MB; it can be at most 5\.00 MB/);
+    assert.equal(errors.length, 1, messages(errors).join('\n'));
+  });
+
+  test('test/ doesn\'t count toward the size', async () => {
+    const dir = await makePackage({
+      files: { 'sounds/long.mp3': Buffer.alloc(4 * 1024 * 1024), 'test/sounds/long.mp3': Buffer.alloc(4 * 1024 * 1024) },
+      manifest: { minimumBrink: '1.0.0' },
+    });
+    assert.deepEqual((await checkPackage(dir)).errors, []);
+  });
+
+  describe('a package over 2 MB needs Brink 1.0', () => {
+    const large = { 'sounds/long.mp3': Buffer.alloc(3 * 1024 * 1024) };
+
+    test('with an earlier minimumBrink, it\'s refused', async () => {
+      const { errors } = await checkPackage(await makePackage({ files: large }));
+      assertProblem(errors, /manifest.json: "minimumBrink" must be "1\.0\.0" or later for a package over 2\.00 MB \(this one is 3\.\d+ MB\)/);
+      assert.equal(errors.length, 1, messages(errors).join('\n'));
+    });
+
+    test('with minimumBrink 1.0.0 or later, it\'s fine', async () => {
+      for (const minimumBrink of ['1.0.0', '1.2.0', '2.0.0']) {
+        assert.deepEqual((await checkPackage(await makePackage({ files: large, manifest: { minimumBrink } }))).errors, [], minimumBrink);
+      }
+    });
+
+    test('up to 2 MB, any minimumBrink will do', async () => {
+      const files = { 'sounds/short.mp3': Buffer.alloc(2 * 1024 * 1024 - 8 * 1024) };
+      assert.deepEqual((await checkPackage(await makePackage({ files }))).errors, []);
+    });
+
+    test('a minimumBrink that isn\'t a version is reported once, by the manifest\'s check', async () => {
+      const { errors } = await checkPackage(await makePackage({ files: large, manifest: { minimumBrink: 'latest' } }));
+      assertProblem(errors, /"minimumBrink" must be a version/);
+      assert.equal(errors.length, 1, messages(errors).join('\n'));
+    });
   });
 
   test('minified code is refused', async () => {

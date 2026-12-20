@@ -67,7 +67,9 @@ is published (README › "Publishing").
 
 See [README.md](README.md) › "A plugin's layout" and [docs/api.md](docs/api.md). In short: a
 folder in `plugins/` named for the plugin's ID, with `manifest.json`, the page, its modules and
-assets, and a `test/` folder; at most 2 MB, in the file types listed in the API document.
+assets, and a `test/` folder; at most 5 MB, in the file types listed in the API document. A
+package over 2 MB needs `"minimumBrink": "1.0.0"` or later, since earlier Brinks take at most
+2 MB.
 
 ## Reporting a plugin
 

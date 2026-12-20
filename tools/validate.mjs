@@ -20,9 +20,11 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
   API_VERSIONS,
+  EARLIER_PACKAGE_SIZE_LIMIT,
   FILE_TYPES,
   FIRST_PLUGIN_BRINK,
   IGNORED_FILES,
+  LARGE_PACKAGE_BRINK,
   LONG_LINE_LIMIT,
   MANIFEST_FIELDS,
   NAME_LIMIT,
@@ -451,6 +453,11 @@ export async function checkPackage(dir, { folderName, vendored = VENDORED_LIBRAR
   if (total > PACKAGE_SIZE_LIMIT) {
     error('.', `The package is ${formatBytes(total)}; it can be at most ${formatBytes(PACKAGE_SIZE_LIMIT)} ` +
       `(${TEST_FOLDER}/ doesn't count).`);
+  } else if (total > EARLIER_PACKAGE_SIZE_LIMIT && manifest !== null && typeof manifest === 'object' &&
+    isVersion(manifest.minimumBrink) && compareVersions(manifest.minimumBrink, LARGE_PACKAGE_BRINK) < 0) {
+    error('manifest.json', `"minimumBrink" must be "${LARGE_PACKAGE_BRINK}" or later for a package over ` +
+      `${formatBytes(EARLIER_PACKAGE_SIZE_LIMIT)} (this one is ${formatBytes(total)}); earlier Brinks take at most ` +
+      `${formatBytes(EARLIER_PACKAGE_SIZE_LIMIT)}.`);
   }
 
   if (manifest !== null && typeof manifest === 'object') {

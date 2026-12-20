@@ -80,8 +80,17 @@ export const FILE_TYPES = {
   md: 'text/markdown; charset=utf-8',
 };
 
-/** A package's largest size, all its files together (`test/` isn't part of it). */
-export const PACKAGE_SIZE_LIMIT = 2 * 1024 * 1024;
+/** A package's largest size, all its files together (`test/` isn't part of it): 5 MB. */
+export const PACKAGE_SIZE_LIMIT = 5 * 1024 * 1024;
+
+/**
+ * The largest package a Brink before 1.0 takes: 2 MB. A larger one needs a `minimumBrink` of at
+ * least LARGE_PACKAGE_BRINK, so the index never offers it to a Brink that would refuse it.
+ */
+export const EARLIER_PACKAGE_SIZE_LIMIT = 2 * 1024 * 1024;
+
+/** The first Brink that takes packages over EARLIER_PACKAGE_SIZE_LIMIT. */
+export const LARGE_PACKAGE_BRINK = '1.0.0';
 
 /**
  * Lines longer than this in source files are taken as minified code. Readable source rarely

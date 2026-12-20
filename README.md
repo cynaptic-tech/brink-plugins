@@ -95,9 +95,9 @@ node --test                          # every test: the tools' and each plugin's
 
 `npm run validate`, `npm test` and `npm run serve -- <folder>` do the same. The validator checks
 the manifest's fields, that every script, module and stylesheet comes from the package, the
-file types and the 2 MB size limit, that source isn't minified, that a plugin calling
-`brink.fetch` declares `"network": true`, and that nothing asks for plain http, which Brink
-refuses (`brink.fetch("http://…")`, an `<img>`'s source, a CSS `url()`). It prints what's wrong
+file types and the 5 MB size limit (and `"minimumBrink": "1.0.0"` over 2 MB), that source isn't
+minified, that a plugin calling `brink.fetch` declares `"network": true`, and that nothing asks
+for plain http, which Brink refuses (`brink.fetch("http://…")`, an `<img>`'s source, a CSS `url()`). It prints what's wrong
 and exits with 1 if anything is; warnings point at things review will ask about. GitHub Actions
 runs both on every pull request and push to `main`.
 

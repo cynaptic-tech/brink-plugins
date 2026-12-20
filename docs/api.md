@@ -34,7 +34,9 @@ test/             tests, run with `node --test`; not part of what's installed
 
 - **File types:** `html`, `js`, `mjs`, `css`, `json`, `svg`, `png`, `jpg`, `webp`, `mp3`, `m4a`,
   `wav`, `ogg`, `woff2`, `txt` and `md`. Nothing else, no hidden files, no symbolic links.
-- **Size:** at most 2 MB, all files together (`test/` doesn't count).
+- **Size:** at most 5 MB, all files together (`test/` doesn't count). Brinks before 1.0 take at
+  most 2 MB, so a package over 2 MB needs `"minimumBrink": "1.0.0"` or later; the validator checks
+  it.
 - **Source:** plain and readable. Nothing minified, bundled or obfuscated; no line over 500
   characters.
 - **Code from the package only:** every script, module and stylesheet is a file in the package.
@@ -73,7 +75,7 @@ test/             tests, run with `node --test`; not part of what's installed
 | `symbol` | string | An [SF Symbol](https://developer.apple.com/sf-symbols/) name, like `clock` or `list.bullet`, for its tabs and menu entries. Brink checks it exists. |
 | `entry` | string | The page a tab loads, a path in the package. Optional; `index.html` when left out. |
 | `brinkAPI` | number | The API version the plugin is written for: `1`. |
-| `minimumBrink` | string | The oldest Brink it runs in, `0.2.0` or later. |
+| `minimumBrink` | string | The oldest Brink it runs in, `0.2.0` or later; `1.0.0` or later for a package over 2 MB. |
 | `network` | boolean | `true` if it uses `brink.fetch`. Brink's Settings and the plugin's page on brinkbar.com show it. It turns `brink.fetch` on and off; it doesn't stop a page loading images and media from https sites (see [Content Security Policy](#content-security-policy)). |
 | `ageRating` | string | `"4+"`. The repository takes nothing rated higher than Brink. |
 
