@@ -1,5 +1,5 @@
 // What Mermaid's tab knows without the page: its saved state, where a diagram is kept, its title,
-// and which diagram types Brink's copy of Mermaid leaves out. No DOM, so tests run it in Node.
+// its errors and export file names. No DOM, so tests run it in Node.
 
 /** The views a tab can show: the diagram's text, the diagram, or both side by side. */
 export const VIEWS = ['code', 'both', 'diagram'];
@@ -77,34 +77,6 @@ export function titleOf(source) {
 function unquote(text) {
   const match = /^(["'])(.*)\1$/.exec(text);
   return (match ? match[2] : text).trim() || null;
-}
-
-/** The first word of the diagram's text, which names its type: `flowchart`, `sequenceDiagram`… */
-export function typeWord(source) {
-  const first = bodyLines(source)[0];
-  return first ? first.trim().split(/[\s{:;]/)[0] : '';
-}
-
-/**
- * Diagram types Brink's copy of Mermaid leaves out to fit Brink's plugin size limit
- * (mermaid/README.md), by the word that starts them, with the name to show.
- */
-const LEFT_OUT = [
-  { pattern: /^C4(Context|Container|Component|Dynamic|Deployment)$/, name: 'C4' },
-  { pattern: /^zenuml$/, name: 'ZenUML' },
-  { pattern: /^usecase(-beta)?$/, name: 'use case' },
-  { pattern: /^(json|yaml)(-beta)?$/, name: 'JSON and YAML' },
-];
-
-/** The name of the left-out type the diagram is, or null if Brink's copy can draw it. */
-export function leftOutType(source) {
-  const word = typeWord(source);
-  return LEFT_OUT.find(({ pattern }) => pattern.test(word))?.name ?? null;
-}
-
-/** What to tell the user about a diagram type Brink's copy leaves out. */
-export function leftOutMessage(name) {
-  return `Brink's copy of Mermaid leaves out ${name} diagrams, to fit in a plugin.`;
 }
 
 /**

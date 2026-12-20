@@ -9,8 +9,6 @@ import {
   VIEWS,
   errorText,
   fileName,
-  leftOutMessage,
-  leftOutType,
   parseState,
   readStored,
   stateText,
@@ -155,13 +153,6 @@ async function draw() {
     return;
   }
   page.empty.hidden = true;
-
-  const missing = leftOutType(source);
-  if (missing) {
-    page.diagram.classList.add('stale');
-    showError(leftOutMessage(missing));
-    return;
-  }
 
   try {
     mermaid.initialize({ startOnLoad: false, theme: isDark() ? 'dark' : 'default' });

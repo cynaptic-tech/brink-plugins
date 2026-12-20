@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Writes the Mermaid plugin's copy of Mermaid (plugins/tech.cynaptic.mermaid/mermaid/) from
- * Mermaid's npm package, as published: its minified ES module build, with the diagram types in
- * LEFT_OUT taken out so the package fits Brink's 2 MB limit. Mermaid is the one library the
- * repository holds minified, by the owner's exception to CONTRIBUTING.md's rule 6 (rules.mjs,
+ * Mermaid's npm package, as published: its minified ES module build, every diagram type, without
+ * the text (ASCII) output the plugin doesn't use. Mermaid is the one library the repository holds
+ * minified, by the owner's exception to CONTRIBUTING.md's rule 6 (rules.mjs,
  * VENDORED_LIBRARIES); nothing in the files is changed.
  *
  * Usage:
@@ -16,9 +16,8 @@
  *
  * What it writes:
  * - `mermaid.esm.min.mjs`, Mermaid's entry, and every file in `chunks/` it loads, leaving out the
- *   diagram types in LEFT_OUT (and what only they load) and the text (ASCII) output, which the
- *   plugin doesn't use. Mermaid loads each diagram type when it's first drawn, so a type left out
- *   fails to load, and the plugin says it isn't included.
+ *   text (ASCII) output, which the plugin doesn't use (it draws SVG). The whole of Mermaid is over
+ *   Brink's 2 MB limit before 1.0, so the plugin needs Brink 1.0 (`"minimumBrink": "1.0.0"`).
  * - `LICENSE.txt` and `THIRD_PARTY_NOTICES.txt`, Mermaid's license (MIT) and those of the code it
  *   bundles, from the package.
  * - `SHA256SUMS.txt`, every code file's SHA-256, which the validator checks.
@@ -35,9 +34,6 @@ import { PACKAGE_SIZE_LIMIT, VENDORED_LIBRARIES, VENDORED_SUMS } from './lib/rul
 const run = promisify(execFile);
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const LIBRARY = VENDORED_LIBRARIES.find((entry) => entry.library === 'mermaid');
-
-/** Diagram types left out (Mermaid's chunk names, `diagram-<type>.mjs`): the largest, least used. */
-export const LEFT_OUT = ['c4', 'json', 'usecase', 'zenuml'];
 
 const ENTRY = 'mermaid.esm.min.mjs';
 /** Files copied as they are, renamed to a type a package can hold. */
@@ -61,24 +57,22 @@ export function loads(source) {
   };
 }
 
-/** Whether a chunk is left out: text output, or a diagram type in `leftOut`. */
-export function isLeftOut(file, leftOut = LEFT_OUT) {
-  if (file.includes('ascii')) return true;
-  const diagram = /^diagram-([a-z0-9]+)(?:-[a-z0-9]+)*\.mjs$/.exec(file);
-  return diagram !== null && leftOut.includes(diagram[1]);
+/** Whether a chunk is left out: Mermaid's text (ASCII) output, which the plugin doesn't use. */
+export function isLeftOut(file) {
+  return file.includes('ascii');
 }
 
 /**
  * The files to copy from a `dist/` folder: the entry and everything it loads, statically or when
  * a diagram is drawn, except what `isLeftOut` takes out.
  */
-export async function filesToCopy(dist, leftOut = LEFT_OUT) {
+export async function filesToCopy(dist) {
   const where = (file) => (file === ENTRY ? path.join(dist, file) : path.join(dist, 'chunks', file));
   const seen = new Set();
   const queue = [ENTRY];
   while (queue.length > 0) {
     const file = queue.pop();
-    if (seen.has(file) || isLeftOut(file, leftOut)) continue;
+    if (seen.has(file) || isLeftOut(file)) continue;
     seen.add(file);
     const found = loads(await readFile(where(file), 'utf8'));
     queue.push(...found.static, ...found.dynamic);
@@ -167,7 +161,7 @@ async function main(args) {
     await cp(fresh, folder, { recursive: true });
     console.log(`Wrote Mermaid ${LIBRARY.version} to plugins/${LIBRARY.plugin}/${LIBRARY.folder}/: ` +
       `${files.length} code files, ${(size / 1024 / 1024).toFixed(2)} MB of the package's ` +
-      `${(PACKAGE_SIZE_LIMIT / 1024 / 1024).toFixed(0)} MB; left out: ${LEFT_OUT.join(', ')}.`);
+      `${(PACKAGE_SIZE_LIMIT / 1024 / 1024).toFixed(0)} MB; every diagram type, without the text (ASCII) output.`);
     return 0;
   } finally {
     await rm(fresh, { recursive: true, force: true });

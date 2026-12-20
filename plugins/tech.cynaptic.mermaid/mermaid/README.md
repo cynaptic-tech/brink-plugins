@@ -14,17 +14,14 @@ owner's exception to CONTRIBUTING.md's rule 6 (plain, readable source), decided 
 - **License:** MIT (`LICENSE.txt`). The code Mermaid bundles is under the MIT, ISC and BSD
   3-Clause licenses (`THIRD_PARTY_NOTICES.txt`). All are compatible with the GPL-3.0.
 
-## Left out
+## What's here
 
-Brink takes plugins up to 2 MB, and the whole of Mermaid is larger, so this copy leaves out the
-largest, least used diagram types, with the files only they load: **C4**, **ZenUML**, **use
-case**, and **JSON and YAML**. It also leaves out Mermaid's text (ASCII) output, which the plugin
-doesn't use. Every other diagram type is here. Mermaid loads a type's files the first time one is
-drawn, so a type left out fails to load; the plugin says so before asking Mermaid.
+Every diagram type, with the files each loads. Mermaid loads a type's files the first time one is
+drawn. The whole of Mermaid is over 2 MB, the most a Brink before 1.0 takes, so since version
+1.1.0 the plugin needs Brink 1.0 (`"minimumBrink": "1.0.0"`), which takes plugins up to 5 MB.
 
-Brink 1.0 takes plugins up to 5 MB (Brink's ROADMAP › "Brink 1.0" › "Plugins up to 5 MB"). Once
-it's out, a version of the plugin that needs Brink 1.0 can hold all of Mermaid: empty
-`LEFT_OUT` in `tools/vendor-mermaid.mjs` and run it again.
+Only Mermaid's text (ASCII) output is left out, with the files only it loads: the plugin draws
+SVG and never asks for text.
 
 ## Updating Mermaid
 

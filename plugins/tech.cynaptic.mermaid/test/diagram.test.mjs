@@ -4,14 +4,11 @@ import {
   SAMPLE,
   errorText,
   fileName,
-  leftOutMessage,
-  leftOutType,
   parseState,
   readStored,
   stateText,
   storageKey,
   titleOf,
-  typeWord,
 } from '../diagram.js';
 
 describe('the tab\'s state', () => {
@@ -66,30 +63,6 @@ describe('the title', () => {
   test('none when there isn\'t one', () => {
     assert.equal(titleOf(SAMPLE), null);
     assert.equal(titleOf(''), null);
-  });
-});
-
-describe('diagram types', () => {
-  test('the first word after front matter and comments', () => {
-    assert.equal(typeWord(SAMPLE), 'flowchart');
-    assert.equal(typeWord('---\ntitle: x\n---\n%% note\n\nsequenceDiagram\n  a->>b: hi'), 'sequenceDiagram');
-    assert.equal(typeWord('classDiagram{'), 'classDiagram');
-  });
-
-  test('the types Brink\'s copy leaves out are named', () => {
-    assert.equal(leftOutType('C4Context\n  Person(a, "A")'), 'C4');
-    assert.equal(leftOutType('C4Deployment'), 'C4');
-    assert.equal(leftOutType('zenuml\n  A.b()'), 'ZenUML');
-    assert.equal(leftOutType('usecase-beta\n  actor a'), 'use case');
-    assert.equal(leftOutType('json\n{"a": 1}'), 'JSON and YAML');
-    assert.equal(leftOutType('yaml'), 'JSON and YAML');
-    assert.match(leftOutMessage('C4'), /leaves out C4 diagrams/);
-  });
-
-  test('every other type is drawn', () => {
-    for (const source of [SAMPLE, 'sequenceDiagram', 'gantt', 'pie', 'mindmap', 'gitGraph', 'architecture-beta', 'C4ish']) {
-      assert.equal(leftOutType(source), null, source);
-    }
   });
 });
 
