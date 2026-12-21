@@ -10,6 +10,7 @@ import { addressesIn, displayAddress, isWebAddress, parseAddress } from './addre
 import { isBookmarksFile, parseBookmarksFile, writeBookmarksFile } from './bookmarks-file.js';
 import { setUpDragging } from './drag.js';
 import { History } from './history.js';
+import { commandKey, onMac, shortcuts } from './keys.js';
 import { createMenu } from './menu.js';
 import { createOutline } from './outline.js';
 import { makeSetId, parseState, stateFor } from './state.js';
@@ -19,6 +20,10 @@ import { ROOT, Tree, isFolder, updatesOf, withFetchedTitle } from './tree.js';
 
 const $ = (id) => document.getElementById(id);
 const NOTICE_TIME = 6000;
+
+// The page's hints are written for the Mac; a PC's keyboard has Ctrl in place of ⌘.
+$('new-folder').title = `New Folder (${shortcuts.newFolder})`;
+$('empty-hint').textContent = `Drag a link here, or copy one and paste it with ${shortcuts.paste}.`;
 
 // MARK: - The tab's set
 
@@ -396,7 +401,7 @@ function confirmDelete(folder, { bookmarks, folders }) {
     .filter(Boolean)
     .join(' and ');
   $('confirm-title').textContent = `Delete “${folder.title || 'Untitled Folder'}”?`;
-  $('confirm-message').textContent = `It holds ${what}. You can bring it back with ⌘Z.`;
+  $('confirm-message').textContent = `It holds ${what}. You can bring it back with ${shortcuts.undo}.`;
   return new Promise((resolve) => {
     const listening = new AbortController();
     const finish = (answer) => {
@@ -422,31 +427,31 @@ function showContextMenu(id, x, y) {
   let items;
   if (!entry) {
     items = [
-      { label: 'New Folder', shortcut: '⇧⌘N', action: () => newFolder(tree.insertionPoint(null)) },
+      { label: 'New Folder', shortcut: shortcuts.newFolder, action: () => newFolder(tree.insertionPoint(null)) },
       '-',
       ...fileItems(),
     ];
   } else if (isFolder(entry)) {
     items = [
-      { label: open.has(id) ? 'Collapse' : 'Expand', shortcut: '↩', action: () => activate(id) },
+      { label: open.has(id) ? 'Collapse' : 'Expand', shortcut: shortcuts.open, action: () => activate(id) },
       '-',
       { label: 'Rename', action: () => startEditing(id, 'title') },
-      { label: 'New Folder Inside', shortcut: '⇧⌘N', action: () => newFolder(tree.insertionPoint(id)) },
+      { label: 'New Folder Inside', shortcut: shortcuts.newFolder, action: () => newFolder(tree.insertionPoint(id)) },
       '-',
-      { label: 'Delete Folder', shortcut: '⌫', action: () => remove(id) },
+      { label: 'Delete Folder', shortcut: shortcuts.delete, action: () => remove(id) },
     ];
   } else {
     items = [
-      { label: 'Open', shortcut: '↩', action: () => activate(id) },
-      { label: 'Copy Address', shortcut: '⌘C', action: () => copyAddress(id) },
+      { label: 'Open', shortcut: shortcuts.open, action: () => activate(id) },
+      { label: 'Copy Address', shortcut: shortcuts.copy, action: () => copyAddress(id) },
       ...(searching ? [{ label: 'Show in Folder', action: () => showInFolder(id) }] : []),
       '-',
       // Rows are renamed and readdressed in place, as Finder renames, so no ellipses.
       { label: 'Rename', action: () => startEditing(id, 'title') },
       { label: 'Edit Address', action: () => startEditing(id, 'url') },
-      ...(searching ? [] : [{ label: 'New Folder', shortcut: '⇧⌘N', action: () => newFolder(tree.insertionPoint(id)) }]),
+      ...(searching ? [] : [{ label: 'New Folder', shortcut: shortcuts.newFolder, action: () => newFolder(tree.insertionPoint(id)) }]),
       '-',
-      { label: 'Delete Bookmark', shortcut: '⌫', action: () => remove(id) },
+      { label: 'Delete Bookmark', shortcut: shortcuts.delete, action: () => remove(id) },
     ];
   }
   menu.show(items, { x, y });
@@ -542,7 +547,7 @@ document.addEventListener('keydown', (event) => {
     if (found) reveal(found);
     return;
   }
-  if (!event.metaKey || event.ctrlKey || event.altKey) return;
+  if (!commandKey(event)) return;
   const key = event.key.toLowerCase();
   if (key === 'f') {
     event.preventDefault();
@@ -557,10 +562,13 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     if (event.shiftKey) redo();
     else undo();
+  } else if (key === 'y' && !onMac && !event.shiftKey) {
+    event.preventDefault();
+    redo();
   } else if (key === 'c' && selected !== null && !isFolder(tree.get(selected))) {
     event.preventDefault();
     copyAddress(selected);
-  } else if (key === 'v') {
+  } else if (key === 'v' && onMac) {
     catchPaste();
   }
 });

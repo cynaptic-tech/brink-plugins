@@ -8,6 +8,8 @@
  * down, and a popover's own light dismiss would close it again when the button comes up.
  */
 
+import { ariaShortcut } from './keys.js';
+
 /**
  * Sets up the menu in `element` (a `popover` with `role="menu"`). Returns `{ show }`: `show(items,
  * { x, y, anchor })` shows `items` at a point, or under `anchor` (a button, whose
@@ -63,7 +65,7 @@ export function createMenu(element) {
       shortcut.textContent = item.shortcut;
       shortcut.setAttribute('aria-hidden', 'true');
       button.append(shortcut);
-      button.setAttribute('aria-keyshortcuts', keyShortcut(item.shortcut));
+      button.setAttribute('aria-keyshortcuts', ariaShortcut(item.shortcut));
     }
     if (item.disabled) button.setAttribute('aria-disabled', 'true');
     button.addEventListener('click', () => {
@@ -124,10 +126,4 @@ export function createMenu(element) {
   });
 
   return { show };
-}
-
-/** A shortcut as the menu shows it ("⇧⌘N") in `aria-keyshortcuts` form ("Shift+Meta+N"). */
-function keyShortcut(shortcut) {
-  const names = { '⌘': 'Meta', '⇧': 'Shift', '⌥': 'Alt', '⌃': 'Control', '⌫': 'Backspace', '↩': 'Enter' };
-  return [...shortcut].map((key) => names[key] ?? key).join('+');
 }

@@ -1,7 +1,7 @@
 {
   "id": "tech.cynaptic.bookmarks",
   "name": "Bookmarks",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "summary": "Bookmarked sites and links in folders, each tab with its own, searchable, and imported from or exported to any browser.",
   "author": "Cynaptic",
   "symbol": "bookmark",

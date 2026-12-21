@@ -3,13 +3,14 @@
  * among its folder's entries and, for a folder, whether it's expanded. The focus stays on the
  * tree, with the selected row as its active descendant, and the keys work as in a Mac outline:
  * ↑ and ↓ move, → opens a folder or goes into it, ← closes one or goes to its folder, Return or
- * Space opens, ⌫ deletes, ⌥⌘ and an arrow moves the row. A click opens a bookmark, or opens or
+ * Space opens, ⌫ deletes, ⌥⌘ (Alt on Windows) and an arrow moves the row. A click opens a bookmark, or opens or
  * closes a folder. Rows are kept between renders, so favicons don't load again.
  *
  * What the keys and clicks do is the page's (main.js); this draws the rows and turns input into
  * `actions`.
  */
 import { displayAddress, faviconURL, iconKind } from './address.js';
+import { moveKeys } from './keys.js';
 
 /** Favicons that didn't load, so a row drawn again shows its generic icon straight away. */
 const failedIcons = new Set();
@@ -232,7 +233,7 @@ export function createOutline(element, actions) {
     const row = index >= 0 ? rows[index] : null;
 
     const moves = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'out', ArrowRight: 'in' };
-    if (event.altKey && event.metaKey && event.key in moves) {
+    if (moveKeys(event) && event.key in moves) {
       event.preventDefault();
       if (row && !searching) actions.move(moves[event.key], row.id);
       return;
