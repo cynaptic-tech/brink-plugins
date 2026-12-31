@@ -5,7 +5,7 @@
   "description": "Brink's community plugins, and the tools for checking and trying them.",
   "type": "module",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "test": "node --test",

@@ -1,8 +1,30 @@
 # Contributing
 
-**Outside pull requests aren't taken yet.** For now every plugin in this repository is
-Cynaptic's own, until reporting and review have run for a while. When the repository opens up,
-these are the rules a plugin is reviewed against; they apply to Cynaptic's plugins already.
+Is there a kind of tab you'd like Brink to have? Write it and open a pull request here. Once it's
+been reviewed, it's published, and everyone who uses Brink can get it. Fixes and improvements to
+the plugins already here are welcome too.
+
+## Adding a plugin
+
+1. **Start from the example.** Fork this repository and copy `examples/hello/` into `plugins/`,
+   in a folder named for your plugin's ID.
+2. **Pick an ID that's yours:** a domain you own, reversed (`com.example.weather`), or your GitHub
+   name (`io.github.yourname.weather`). It never changes once the plugin is published. IDs that
+   start with `tech.cynaptic.` are for Cynaptic's own plugins.
+3. **Write it.** [README.md](README.md) shows how a plugin is laid out and how to try it in your
+   browser, and [docs/api.md](docs/api.md) has everything a plugin can do. `author` in
+   manifest.json is the name people see beside it.
+4. **Check it:** `node tools/validate.mjs` finds no errors, and `node --test` passes. Use
+   Node.js 26, as our checks on GitHub do.
+5. **Open a pull request,** with one plugin in it. Say what the plugin does and which sites it
+   gets anything from, and add a picture of it.
+
+We read all of it against the rules below, and may ask for changes. Not every plugin is taken, and
+we'll say why when one isn't. Once yours is merged, we publish it on
+[brinkbar.com](https://brinkbar.com/plugins/), which is where Brink gets its plugins. Plugins need
+Brink Pro or its free trial.
+
+An update goes the same way: raise the version and open a pull request.
 
 ## License
 

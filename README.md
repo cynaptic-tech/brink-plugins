@@ -1,11 +1,11 @@
 # Brink plugins
 
-Community plugins for **Brink**, the menu bar notes app for the Mac by Cynaptic (on the Mac App
-Store as **Brink Bar**, [brinkbar.com](https://brinkbar.com/)), and the tools for checking and
-trying them.
+Community plugins for **Brink**, the utility bar for Mac and Windows by Cynaptic
+([brinkbar.com](https://brinkbar.com/)), and the tools for checking and trying them.
 
 A community plugin is a kind of tab in Brink, written in HTML, CSS and JavaScript: a clock, a
-timer, a feed reader. Each is a folder in `plugins/`. Plugins need **Brink Pro**, and they're
+timer, a feed reader. Anyone can write one ([CONTRIBUTING.md](CONTRIBUTING.md)). Each is a folder
+in `plugins/`. Plugins need **Brink Pro**, and they're
 installed from inside Brink: the **+** menu and the New Tab page list the ones you don't have
 yet, and **Settings › Plugins** lists, updates and removes the ones you do. Brink installs
 plugins only from this repository's published index, signed by Cynaptic.
@@ -18,14 +18,14 @@ plugins only from this repository's published index, signed by Cynaptic.
 | `examples/hello/` | A small example plugin for trying the harness; not published |
 | `examples/frame-check/` | Counts a tab's animation frames, resize callbacks and timers each second, for debugging; not published |
 | `docs/api.md` | Brink's plugin API: the manifest, what a page can do, and `window.brink` |
-| `CONTRIBUTING.md` | The rules every plugin is reviewed against |
+| `CONTRIBUTING.md` | How to add a plugin, and the rules every plugin is reviewed against |
 | `tools/validate.mjs` | Checks packages against the manifest format and the review rules |
 | `tools/serve.mjs`, `harness/` | A local server and page for trying a plugin in a browser |
 | `tools/publish.mjs` | Publishes the plugins into a brink-www checkout, for brinkbar.com (maintainers only) |
 | `tools/keys.mjs` | Manages the key that signs the published index (maintainers only) |
 | `pulled.json` | The plugins that are pulled, and why |
 
-Everything runs on [Node.js](https://nodejs.org/) 22 or later, with no dependencies and no
+Everything runs on [Node.js](https://nodejs.org/) 26 or later, with no dependencies and no
 build step: there's nothing to install.
 
 ## A plugin's layout
@@ -156,9 +156,9 @@ line out and publish again.
 
 ## Contributing
 
-Outside pull requests aren't taken yet: for now, every plugin here is Cynaptic's own, until
-reporting and review have run for a while. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules
-plugins are reviewed against.
+Anyone can add a new kind of tab to Brink. Write it, open a pull request here, and once it's been
+reviewed, it's published for everyone who uses Brink. [CONTRIBUTING.md](CONTRIBUTING.md) has the
+steps, and the rules plugins are reviewed against.
 
 To report a plugin (something it does that it shouldn't, or content that doesn't belong), use
 **Report Plugin…** in Brink (Settings › Plugins, or the plugin tab's menu), or write to
